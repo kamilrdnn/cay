@@ -100,7 +100,7 @@ document.addEventListener('pointerdown', function (olay) {
   }
 }, { passive: false });
 
-window.addEventListener('resize', function () { SAHNE.boyutla(); });
+window.addEventListener('resize', function () { if (window.SAHNE && (SAHNE.r || SAHNE.c)) SAHNE.boyutla(); });
 document.addEventListener('visibilitychange', function () { OYUN.arkada = document.hidden; if (document.hidden && D.s) D.kaydet(); else OYUN.son = performance.now(); });
 
 /* Android kabuğunun çağırdıkları */
