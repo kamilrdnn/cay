@@ -1,7 +1,7 @@
 {
-  "versionCode": 102,
-  "versionName": "1.0.0",
-  "apkUrl": "https://github.com/kamilrdnn/cay/releases/download/v1.0.0/CayOcagi-1.0.0.apk",
-  "size": 3356184,
-  "notes": "3B çarşı ve karakter animasyonları, tek sıra sipariş kartları (en çok 5, geliş sırasıyla), sınırsız su, cam demlik göstergesi, yazı balonları kaldırıldı"
+  "versionCode": 103,
+  "versionName": "1.0.1",
+  "apkUrl": "https://github.com/kamilrdnn/cay/releases/download/v1.0.1/CayOcagi-1.0.1.apk",
+  "size": 3356200,
+  "notes": "Açılışta yeniden boyutlama yarışı düzeltildi"
 }
