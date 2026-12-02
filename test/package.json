@@ -1,0 +1,7 @@
+{
+  "name": "cayocagi-testler",
+  "private": true,
+  "description": "Çay Ocağı motor ve ekran testleri",
+  "scripts": { "test": "node test.js", "ekran": "node ekran.js" },
+  "devDependencies": { "puppeteer-core": "^24.0.0" }
+}
