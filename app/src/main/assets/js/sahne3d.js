@@ -30,94 +30,147 @@ function parca(geo, renk, x, y, z, ebeveyn) {
   return m;
 }
 
-/* İnsan modeli: gövde, baş, omuzdan dönen kollar, kalçadan dönen bacaklar. Ön yüz +z. */
+/* İnsan modeli: dirsek ve diz eklemli kol/bacak, yüz (göz, kaş, ağız, kulak), giysi ayrıntıları. Ön yüz +z. */
+const GK = {
+  govde: new T.CylinderGeometry(0.2, 0.165, 0.46, 14), omuz: new T.SphereGeometry(0.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+  kalca: new T.SphereGeometry(0.168, 12, 8), boyun: new T.CylinderGeometry(0.06, 0.07, 0.1, 8),
+  ustKol: new T.CapsuleGeometry(0.058, 0.2, 3, 8), onKol: new T.CapsuleGeometry(0.05, 0.19, 3, 8),
+  uyluk: new T.CapsuleGeometry(0.082, 0.24, 3, 8), baldir: new T.CapsuleGeometry(0.066, 0.25, 3, 8),
+  ayak: new T.CapsuleGeometry(0.06, 0.13, 3, 8), goz: new T.SphereGeometry(0.036, 10, 8), bebek: new T.SphereGeometry(0.019, 8, 6),
+  kas: new T.BoxGeometry(0.07, 0.014, 0.02), agiz: new T.SphereGeometry(0.03, 10, 6), kulak: new T.SphereGeometry(0.04, 8, 6),
+  yaka: new T.TorusGeometry(0.085, 0.022, 6, 12), kemer: new T.CylinderGeometry(0.172, 0.172, 0.04, 14), dugme: new T.SphereGeometry(0.014, 6, 4),
+  topuz: new T.SphereGeometry(0.09, 10, 8), etek: new T.CylinderGeometry(0.17, 0.3, 0.46, 14)
+};
+
 function insan(o) {
   o = o || {};
   const kadin = o.kadin !== undefined ? o.kadin : Math.random() < 0.4;
   const ten = o.ten || rs(TEN), ust = o.ust || rs(UST), alt = o.alt || rs(ALT), sac = o.sac || rs(SAC);
+  const etekli = kadin && !o.pantolon;
   const g = new T.Group(), ic = new T.Group();
   g.add(ic);
-  const govde = parca(G.govde, ust, 0, 1.02, 0, ic);
-  govde.scale.set(1, 1, 0.78);
-  if (kadin && !o.pantolon) parca(G.etek, o.etek || ust, 0, 0.74, 0, ic).scale.set(1, 1, 0.8);
-  if (o.onluk) parca(G.onluk, 0xf4f1ea, 0, 0.9, 0.165, ic);
-  const bas = new T.Group(); bas.position.set(0, 1.52, 0); bas.scale.setScalar(1.16); ic.add(bas);
-  parca(G.bas, ten, 0, 0, 0, bas).scale.set(1, 1.05, 0.97);
-  parca(G.goz, 0x1c1410, -0.07, 0.02, 0.18, bas); parca(G.goz, 0x1c1410, 0.07, 0.02, 0.18, bas);
-  parca(G.goz, 0xe89a8a, -0.125, -0.05, 0.15, bas).scale.set(1.5, 1, 0.6); parca(G.goz, 0xe89a8a, 0.125, -0.05, 0.15, bas).scale.set(1.5, 1, 0.6);
-  parca(G.burun, ten, 0, -0.03, 0.2, bas);
-  if (o.basortu) { parca(G.sac, o.basortu, 0, 0.01, 0, bas).scale.set(1.06, 1.1, 1.08); parca(G.uzunSac, o.basortu, 0, -0.12, -0.05, bas).scale.set(1.02, 0.9, 0.9); }
+  /* gövde: göğüs ayrı grupta, nefes alırken hafifçe genişler */
+  const gogus = new T.Group(); gogus.position.set(0, 0.98, 0); ic.add(gogus);
+  parca(GK.govde, ust, 0, 0.08, 0, gogus).scale.set(1, 1, 0.74);
+  parca(GK.omuz, ust, 0, 0.31, 0, gogus).scale.set(1, 0.42, 0.74);
+  parca(GK.kalca, etekli ? (o.etek || ust) : alt, 0, 0.72, 0, ic).scale.set(1.03, 0.72, 0.8);
+  if (etekli) parca(GK.etek, o.etek || ust, 0, 0.56, 0, ic).scale.set(1, 1, 0.82);
+  else parca(GK.kemer, 0x3a2a1e, 0, 0.83, 0, ic).scale.set(1, 1, 0.76);
+  if (o.onluk) { parca(G.onluk, 0xf7f4ec, 0, -0.06, 0.158, gogus).scale.set(0.95, 1.2, 1); parca(new T.BoxGeometry(0.3, 0.03, 0.02), 0xf7f4ec, 0, 0.22, 0.15, gogus); }
+  else if (!kadin && Math.random() < 0.55) { [0.2, 0.08, -0.04].forEach(y => parca(GK.dugme, 0xf4f1ea, 0, y, 0.152, gogus)); }
+  parca(GK.yaka, o.onluk ? 0xf7f4ec : ust, 0, 0.36, 0, gogus).rotation.x = Math.PI / 2;
+  parca(GK.boyun, ten, 0, 0.4, 0, gogus);
+
+  const bas = new T.Group(); bas.position.set(0, 1.56, 0); bas.scale.setScalar(1.14); ic.add(bas);
+  parca(G.bas, ten, 0, 0, 0, bas).scale.set(0.96, 1.06, 0.95);
+  parca(GK.kulak, ten, -0.19, -0.01, 0, bas).scale.set(0.5, 1, 0.8); parca(GK.kulak, ten, 0.19, -0.01, 0, bas).scale.set(0.5, 1, 0.8);
+  const gozler = new T.Group(); bas.add(gozler);
+  [-1, 1].forEach(y => {
+    parca(GK.goz, 0xffffff, y * 0.072, 0.025, 0.165, gozler).scale.set(1, 1.1, 0.55);
+    parca(GK.bebek, 0x2a1a10, y * 0.072, 0.022, 0.186, gozler).scale.set(1, 1.1, 0.5);
+    parca(GK.kas, sac, y * 0.072, 0.082, 0.178, bas).rotation.z = -y * 0.12;
+  });
+  parca(G.burun, ten, 0, -0.03, 0.195, bas).scale.set(0.9, 1, 1);
+  parca(G.goz, 0xe89a8a, -0.115, -0.055, 0.15, bas).scale.set(1.6, 1, 0.5); parca(G.goz, 0xe89a8a, 0.115, -0.055, 0.15, bas).scale.set(1.6, 1, 0.5);
+  const agiz = parca(GK.agiz, kadin ? 0xb8404a : 0x7a3b30, 0, -0.095, 0.172, bas); agiz.scale.set(1.25, 0.32, 0.4);
+  if (o.basortu) { parca(G.sac, o.basortu, 0, 0.012, -0.005, bas).scale.set(1.07, 1.12, 1.09); parca(G.uzunSac, o.basortu, 0, -0.13, -0.05, bas).scale.set(1.05, 0.95, 0.92); }
   else {
-    parca(G.sac, sac, 0, 0.02, -0.01, bas);
-    if (kadin) parca(G.uzunSac, sac, 0, -0.1, -0.08, bas).scale.set(1, 1, 0.7);
+    parca(G.sac, sac, 0, 0.025, -0.012, bas).scale.set(1, 1.04, 1.02);
+    if (kadin) { if (Math.random() < 0.4) parca(GK.topuz, sac, 0, 0.16, -0.13, bas); else parca(G.uzunSac, sac, 0, -0.1, -0.085, bas).scale.set(1.02, 1.05, 0.68); }
   }
-  if (o.kasket) { parca(G.kasket, 0x5a5f66, 0, 0.17, 0, bas); parca(G.siper, 0x4a4f56, 0, 0.14, 0.2, bas); }
-  if (o.biyik) parca(G.biyik, sac, 0, -0.085, 0.185, bas);
+  if (o.kasket) { parca(G.kasket, 0x5a5f66, 0, 0.175, 0, bas); parca(G.siper, 0x4a4f56, 0, 0.145, 0.2, bas); }
+  if (o.biyik) parca(G.biyik, sac, 0, -0.068, 0.186, bas).scale.set(1, 1.2, 1);
+
   const kol = yan => {
-    const k = new T.Group(); k.position.set(yan * 0.27, 1.26, 0); ic.add(k);
-    parca(G.kol, ust, 0, -0.2, 0, k); parca(G.el, ten, 0, -0.44, 0, k);
-    return k;
+    const om = new T.Group(); om.position.set(yan * 0.245, 1.27, 0); ic.add(om);
+    parca(GK.ustKol, ust, 0, -0.14, 0, om);
+    const di = new T.Group(); di.position.set(0, -0.28, 0); om.add(di);
+    parca(GK.onKol, o.kisaKol ? ten : ust, 0, -0.12, 0, di);
+    parca(G.el, ten, 0, -0.27, 0, di).scale.set(0.85, 1, 0.7);
+    return { om: om, di: di };
   };
   const bacak = yan => {
-    const b = new T.Group(); b.position.set(yan * 0.105, 0.66, 0); ic.add(b);
-    parca(G.bacak, kadin && !o.pantolon ? ten : alt, 0, -0.3, 0, b); parca(G.ayak, 0x2a2420, 0, -0.62, 0.05, b);
-    return b;
+    const ka = new T.Group(); ka.position.set(yan * 0.095, 0.7, 0); ic.add(ka);
+    parca(GK.uyluk, etekli ? ten : alt, 0, -0.17, 0, ka);
+    const dz = new T.Group(); dz.position.set(0, -0.34, 0); ka.add(dz);
+    parca(GK.baldir, etekli ? ten : alt, 0, -0.16, 0, dz);
+    const ay = parca(GK.ayak, o.ayakkabi || rs([0x2a2420, 0x4a3323, 0x1c1c22, 0x7a5a3a]), 0, -0.325, 0.05, dz); ay.rotation.x = Math.PI / 2; ay.scale.set(1, 1, 0.75);
+    return { ka: ka, dz: dz };
   };
-  const k = { g: g, ic: ic, bas: bas, kolS: kol(-1), kolR: kol(1), bacS: bacak(-1), bacR: bacak(1), faz: Math.random() * 6, mod: 'dur', bos: 'sallan', bosKalan: rr(1, 4), hedef: {} };
+  const kS = kol(-1), kR = kol(1), bS = bacak(-1), bR = bacak(1);
+  const k = { g: g, ic: ic, gogus: gogus, bas: bas, gozler: gozler, agiz: agiz, kolS: kS.om, kolR: kR.om, dirS: kS.di, dirR: kR.di, bacS: bS.ka, bacR: bR.ka, dizS: bS.dz, dizR: bR.dz,
+    faz: Math.random() * 6, mod: 'dur', bos: 'sallan', bosKalan: rr(1, 4), kirp: rr(1, 4), konus: 0 };
   const golge = new T.Mesh(G.golge, golgeM); golge.rotation.x = -Math.PI / 2; golge.position.y = 0.012; g.add(golge);
   k.golge = golge;
   if (o.tepsi) {
-    const t = new T.Group(); t.position.set(0, -0.48, 0.1); k.kolR.add(t);
-    parca(G.tepsi, 0xc9ccd1, 0, 0, 0, t); parca(G.bardak, 0x9c2f14, -0.07, 0.05, 0, t); parca(G.bardak, 0x9c2f14, 0.07, 0.05, 0.03, t);
+    const t = new T.Group(); t.position.set(0, -0.3, 0.04); t.rotation.x = Math.PI / 2; k.dirR.add(t);
+    parca(G.tepsi, 0xc9ccd1, 0, 0, 0, t); parca(G.bardak, 0x9c2f14, -0.08, 0.05, 0, t); parca(G.bardak, 0x9c2f14, 0.08, 0.05, 0.03, t); parca(G.bardak, 0xd98a3a, 0, 0.05, -0.08, t);
     k.tepsi = t; t.visible = false;
   }
-  const b = parca(G.bardak, 0x9c2f14, 0, -0.5, 0.06, k.kolR); b.visible = false; k.bardak = b;
+  const b = parca(G.bardak, 0x9c2f14, 0, -0.3, 0.05, k.dirR); b.visible = false; k.bardak = b;
   g.scale.setScalar(o.boy || rr(0.94, 1.06));
   return k;
 }
 
-const BOS = ['sallan', 'bak', 'telefon', 'kasin', 'esne', 'kol'];
+const BOS = ['sallan', 'bak', 'telefon', 'kasin', 'esne', 'kol', 'saat', 'sallan'];
 
-/* Eklem hedeflerini moda göre belirler, sonra yumuşakça yaklaşır. */
+/* Eklem hedeflerini moda göre belirler, sonra yumuşakça yaklaşır. Nefes, göz kırpma ve konuşma her modda sürer. */
 function canlandir(k, dt, t) {
-  const h = { kSx: 0, kSz: 0.08, kRx: 0, kRz: -0.08, bSx: 0, bRx: 0, basY: 0, basX: 0, icY: 0, icZ: 0 };
+  const h = { kSx: 0, kSz: 0.1, kRx: 0, kRz: -0.1, dS: -0.15, dR: -0.15, bSx: 0, bRx: 0, zS: 0, zR: 0, basY: 0, basX: 0, basZ: 0, icY: 0, icX: 0, icZ: 0 };
   if (k.mod === 'yuru' || k.mod === 'kos') {
-    const hiz = k.mod === 'kos' ? 13 : 8.5, ac = k.mod === 'kos' ? 0.95 : 0.6;
+    const kos = k.mod === 'kos', hiz = kos ? 12.5 : 8, ac = kos ? 0.85 : 0.5;
     k.faz += dt * hiz;
-    const s = Math.sin(k.faz);
-    h.bSx = s * ac; h.bRx = -s * ac; h.kSx = -s * ac * 0.8; h.kRx = k.tepsi && k.tepsi.visible ? -1.25 : s * ac * 0.8;
-    h.icY = Math.abs(Math.cos(k.faz)) * 0.05; h.icZ = k.mod === 'kos' ? 0.12 : 0.03;
+    const s = Math.sin(k.faz), c = Math.cos(k.faz);
+    h.bSx = s * ac; h.bRx = -s * ac;
+    h.zS = Math.max(0, -c) * (kos ? 1.5 : 0.95); h.zR = Math.max(0, c) * (kos ? 1.5 : 0.95);
+    h.kSx = -s * ac * 0.75; h.dS = kos ? -1.3 : -0.3 - Math.max(0, -s) * 0.4;
+    if (k.tepsi && k.tepsi.visible) { h.kRx = -0.35; h.dR = -1.45; h.kRz = -0.05; }
+    else { h.kRx = s * ac * 0.75; h.dR = kos ? -1.3 : -0.3 - Math.max(0, s) * 0.4; }
+    h.icY = Math.abs(c) * (kos ? 0.07 : 0.035) - 0.02; h.icX = kos ? 0.16 : 0.04; h.icZ = s * 0.03; h.basY = Math.sin(t * 0.7 + k.faz * 0.1) * 0.25;
   } else if (k.mod === 'otur') {
-    h.bSx = -1.45; h.bRx = -1.45; h.icY = 0.02;
-    if (k.alt === 'iciyor') { const p = (t * 0.55 + k.faz) % 1; h.kRx = p < 0.35 ? -2.25 : -1.0; h.basX = p < 0.35 ? -0.22 : 0; h.kRz = -0.25; }
-    else if (k.alt === 'el') { h.kRx = -2.75; h.kRz = -0.3 + Math.sin(t * 9 + k.faz) * 0.35; h.basY = Math.sin(t * 1.3 + k.faz) * 0.25; }
-    else { h.kSx = -0.9; h.kRx = -0.9; h.basY = Math.sin(t * 0.8 + k.faz) * 0.45; h.bRx = -1.45 + Math.max(0, Math.sin(t * 7 + k.faz)) * 0.18; }
+    h.bSx = -1.5; h.bRx = -1.5; h.zS = 1.5; h.zR = 1.5; h.icY = 0.03; h.icX = 0.06;
+    if (k.alt === 'iciyor') { const p = (t * 0.42 + k.faz) % 1, ic = p < 0.3; h.kRx = ic ? -1.0 : -0.5; h.dR = ic ? -2.0 : -1.25; h.basX = ic ? -0.25 : 0.05; h.kSx = -0.55; h.dS = -1.1; h.basY = ic ? 0 : Math.sin(t * 0.6 + k.faz) * 0.5; }
+    else if (k.alt === 'el') { h.kRx = -0.2; h.kRz = -2.55; h.dR = -0.5 + Math.sin(t * 10 + k.faz) * 0.5; h.basY = Math.sin(t * 1.3 + k.faz) * 0.2; h.kSx = -0.55; h.dS = -1.1; h.icX = -0.02; }
+    else { h.kSx = -0.55; h.kRx = -0.55; h.dS = -1.1; h.dR = -1.1; h.basY = Math.sin(t * 0.7 + k.faz) * 0.55; h.basZ = Math.sin(t * 0.45 + k.faz) * 0.08; h.zR = 1.5 + Math.max(0, Math.sin(t * 7 + k.faz)) * 0.14; }
   } else {
     /* ayakta boş durma: birkaç saniyede bir rastgele bir hareket */
     k.bosKalan -= dt;
-    if (k.bosKalan <= 0) { k.bos = rs(BOS); k.bosKalan = rr(2.2, 5); }
-    const b = k.alt || k.bos, s = Math.sin(t * 2 + k.faz);
-    if (b === 'el') { h.kRx = -2.8; h.kRz = -0.3 + Math.sin(t * 9 + k.faz) * 0.4; h.icY = Math.abs(Math.sin(t * 4.5)) * 0.03; }
-    else if (b === 'iciyor') { const p = (t * 0.6 + k.faz) % 1; h.kRx = p < 0.4 ? -2.2 : -1.1; h.basX = p < 0.4 ? -0.2 : 0; }
-    else if (b === 'bak') { h.basY = Math.sin(t * 1.1 + k.faz) * 0.75; }
-    else if (b === 'telefon') { h.kRx = -1.25; h.kRz = 0.25; h.basX = 0.38; }
-    else if (b === 'kasin') { h.kRx = -2.9; h.kRz = 0.45 + Math.sin(t * 14) * 0.08; h.basX = 0.1; }
-    else if (b === 'esne') { h.kRx = -3.0; h.kSx = -3.0; h.kRz = -0.5; h.kSz = 0.5; h.basX = -0.25; h.icY = 0.03; }
-    else if (b === 'kol') { h.kRx = -0.5; h.kSx = -0.5; h.kRz = 0.75; h.kSz = -0.75; h.basY = s * 0.2; }
-    else { h.icZ = s * 0.035; h.basY = s * 0.12; h.kSx = s * 0.08; h.kRx = -s * 0.08; }
+    if (k.bosKalan <= 0) { k.bos = rs(BOS); k.bosKalan = rr(2.4, 5.5); }
+    const b = k.alt || k.bos, s = Math.sin(t * 1.6 + k.faz);
+    h.icZ = s * 0.03; h.bSx = s * 0.03; h.bRx = -s * 0.03;
+    if (b === 'el') { h.kRx = -0.2; h.kRz = -2.6; h.dR = -0.5 + Math.sin(t * 10 + k.faz) * 0.5; h.icY = Math.abs(Math.sin(t * 5)) * 0.035; }
+    else if (b === 'iciyor') { const p = (t * 0.45 + k.faz) % 1, ic = p < 0.35; h.kRx = ic ? -1.0 : -0.4; h.dR = ic ? -2.0 : -1.2; h.basX = ic ? -0.22 : 0; }
+    else if (b === 'bak') { h.basY = Math.sin(t * 1.0 + k.faz) * 0.8; h.basX = -0.08; }
+    else if (b === 'telefon') { h.kRx = -0.55; h.dR = -1.75; h.kRz = 0.2; h.basX = 0.42; }
+    else if (b === 'kasin') { h.kRx = -0.6; h.kRz = -2.1; h.dR = -2.0 + Math.sin(t * 15) * 0.1; h.basZ = 0.12; h.basX = 0.08; }
+    else if (b === 'esne') { h.kRz = -2.7; h.kSz = 2.7; h.dR = -0.4; h.dS = -0.4; h.basX = -0.3; h.icY = 0.03; h.icX = -0.06; }
+    else if (b === 'kol') { h.kRx = 0.15; h.kSx = 0.15; h.kRz = -0.55; h.kSz = 0.55; h.dR = -1.6; h.dS = -1.6; h.basY = s * 0.3; }
+    else if (b === 'saat') { h.kSx = -0.9; h.dS = -1.5; h.kSz = -0.3; h.basX = 0.35; h.basY = -0.25; }
+    else { h.basY = Math.sin(t * 0.8 + k.faz) * 0.3; h.kSx = s * 0.06; h.kRx = -s * 0.06; }
   }
-  const y = Math.min(1, dt * 10), yak = (a, hd) => a + (hd - a) * y;
+  const y = Math.min(1, dt * 9), yak = (a, hd) => a + (hd - a) * y;
   k.kolS.rotation.x = yak(k.kolS.rotation.x, h.kSx); k.kolS.rotation.z = yak(k.kolS.rotation.z, h.kSz);
   k.kolR.rotation.x = yak(k.kolR.rotation.x, h.kRx); k.kolR.rotation.z = yak(k.kolR.rotation.z, h.kRz);
+  k.dirS.rotation.x = yak(k.dirS.rotation.x, h.dS); k.dirR.rotation.x = yak(k.dirR.rotation.x, h.dR);
   k.bacS.rotation.x = yak(k.bacS.rotation.x, h.bSx); k.bacR.rotation.x = yak(k.bacR.rotation.x, h.bRx);
-  k.bas.rotation.y = yak(k.bas.rotation.y, h.basY); k.bas.rotation.x = yak(k.bas.rotation.x, h.basX);
-  k.ic.position.y = yak(k.ic.position.y, h.icY); k.ic.rotation.x = yak(k.ic.rotation.x, h.icZ);
-  k.golge.position.y = 0.012;
+  k.dizS.rotation.x = yak(k.dizS.rotation.x, h.zS); k.dizR.rotation.x = yak(k.dizR.rotation.x, h.zR);
+  k.bas.rotation.y = yak(k.bas.rotation.y, h.basY); k.bas.rotation.x = yak(k.bas.rotation.x, h.basX); k.bas.rotation.z = yak(k.bas.rotation.z, h.basZ);
+  k.ic.position.y = yak(k.ic.position.y, h.icY); k.ic.rotation.x = yak(k.ic.rotation.x, h.icX); k.ic.rotation.z = yak(k.ic.rotation.z, h.icZ);
+  /* nefes */
+  const nefes = 1 + Math.sin(t * 2.2 + k.faz) * 0.025;
+  k.gogus.scale.set(nefes, 1, nefes);
+  /* göz kırpma */
+  k.kirp -= dt;
+  if (k.kirp < 0) k.kirp = rr(2, 5.5);
+  k.gozler.scale.y = k.kirp < 0.12 ? 0.12 : 1;
+  /* konuşurken ağız oynar */
+  if (k.konus > 0) { k.konus -= dt; k.agiz.scale.y = 0.35 + Math.abs(Math.sin(t * 16)) * 0.75; }
+  else k.agiz.scale.y = k.alt === 'el' ? 0.6 : 0.32;
   if (k.yon !== undefined) {
     let fark = k.yon - k.g.rotation.y;
     while (fark > Math.PI) fark -= Math.PI * 2;
     while (fark < -Math.PI) fark += Math.PI * 2;
-    k.g.rotation.y += fark * Math.min(1, dt * 8);
+    k.g.rotation.y += fark * Math.min(1, dt * 7);
   }
 }
 
@@ -200,7 +253,7 @@ const S3 = {
     this.gunes = new T.DirectionalLight(0xfff1d6, 1.5); this.gunes.position.set(-6, 12, 8); s.add(this.gunes);
     this.zemin(); this.tezgah();
     this.boyutla();
-    for (let i = 0; i < 9; i++) this.yayaEkle(true);
+    for (let i = 0; i < 8; i++) this.yayaEkle(true);
     document.getElementById('tuval').style.display = 'none';
     tuval.style.display = 'block';
   },
@@ -348,7 +401,7 @@ const S3 = {
   },
 
   yayalar_: function (dt, hiz) {
-    const hedef = D.s.olay === 'pazar' ? 15 : D.s.olay === 'yagmur' ? 4 : 9;
+    const hedef = D.s.olay === 'pazar' ? 13 : D.s.olay === 'yagmur' ? 4 : 8;
     if (this.yayalar.length < hedef && Math.random() < dt * 0.8) this.yayaEkle(false);
     for (let i = this.yayalar.length - 1; i >= 0; i--) {
       const k = this.yayalar[i];
@@ -359,7 +412,16 @@ const S3 = {
       } else {
         k.g.position.x += k.yonX * k.hiz * dt * hiz; k.mod = 'yuru'; k.yon = k.yonX > 0 ? Math.PI / 2 : -Math.PI / 2;
         k.durSayac -= dt * hiz;
-        if (k.durSayac <= 0 && Math.abs(k.g.position.x) < 11) { k.dur = rr(2.5, 6); k.yon = Math.random() < 0.6 ? Math.PI : 0; k.bos = rs(BOS); k.bosKalan = rr(2, 4); }
+        if (k.durSayac <= 0 && Math.abs(k.g.position.x) < 11) {
+          k.dur = rr(2.5, 6); k.yon = Math.random() < 0.6 ? Math.PI : 0; k.bos = rs(BOS); k.bosKalan = rr(2, 4);
+          /* yakında biri varsa karşılıklı durup sohbet ederler */
+          const es = this.yayalar.find(d => d !== k && d.dur <= 0 && Math.abs(d.serit - k.serit) < 1.2 && Math.abs(d.g.position.x - k.g.position.x) < 1.6 && Math.abs(d.g.position.x - k.g.position.x) > 0.5);
+          if (es) {
+            const sag = es.g.position.x > k.g.position.x;
+            k.yon = sag ? Math.PI / 2 : -Math.PI / 2; es.yon = sag ? -Math.PI / 2 : Math.PI / 2;
+            es.dur = k.dur = rr(4, 7); es.mod = 'dur'; k.konus = k.dur * 0.5; es.konus = k.dur; k.bos = 'kol'; es.bos = 'sallan'; k.bosKalan = es.bosKalan = 3;
+          }
+        }
       }
       canlandir(k, dt * hiz, this.t);
       if (Math.abs(k.g.position.x) > 17) { this.sahne.remove(k.g); this.yayalar.splice(i, 1); }
@@ -488,7 +550,13 @@ const S3 = {
     this.r.render(this.sahne, this.kamera);
   },
 
-  balon: function () { /* konuşmalar yalnızca seslidir */ }
+  balon: function () { /* konuşmalar yalnızca seslidir */ },
+  /* seslendirilen cümle sırasında ilgili karakterin ağzı oynar */
+  konustur: function (sp, sure) {
+    const k = sp.tip === 'esnaf' ? this.esnafK[sp.esnaf] : this.musteri[sp.id];
+    if (k) k.konus = sure || 1.8;
+  },
+  cirakKonustur: function (sure) { if (this.cirakK[0]) this.cirakK[0].konus = sure || 1.6; }
 };
 
 try {

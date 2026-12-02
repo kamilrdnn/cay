@@ -392,15 +392,17 @@ const UI = {
       SES.cal('siparis');
       var m = sec(v.sp.c === 'k' ? L.musteriK : L.musteriE);
       SES.konus([{ m: m, kim: v.sp.c }]);
+      setTimeout(function () { if (SAHNE.konustur) SAHNE.konustur(v.sp, 1.8); }, 300);
     }
     else if (ad === 'teslim') {
       SES.cal('para');
       var ben = sec(v.c === 'k' ? L.benK : L.benE), tes = sec(v.c === 'k' ? L.tesekkurK : L.tesekkurE);
       if (v.sp.tip !== 'esnaf') {
         SES.konus([{ m: ben, kim: 'ben' }, { m: tes, kim: v.c }]);
+        setTimeout(function () { if (SAHNE.konustur) SAHNE.konustur(v.sp, 1.6); }, 1500);
       } else if (v.sp.gizli && s.toplam.servis < 400) UI.bildir('Müdavimini bildin', 'Her zamankini götürdün: bahşiş arttı.', 'iyi');
     }
-    else if (ad === 'cirakGit') { SES.konus([{ m: sec(L.cirakGit), kim: 'cirak' }]); }
+    else if (ad === 'cirakGit') { SES.konus([{ m: sec(L.cirakGit), kim: 'cirak' }]); if (SAHNE.cirakKonustur) SAHNE.cirakKonustur(1.6); }
     else if (ad === 'cirakDon') { if (Math.random() < 0.5) { SES.konus([{ m: sec(L.cirakDon), kim: 'cirak' }]); } }
     else if (ad === 'kacti') {
       SES.cal('hata');
