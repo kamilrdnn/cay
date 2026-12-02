@@ -18,7 +18,7 @@ const UI = {
   tazele: function () {
     var s = D.s;
     if (!s) return;
-    this.hud(s); this.kartlar(s); this.musteriler(s); this.ocak(s); this.tezgah(s); this.tost(s); this.alt(s); this.ipucu(s);
+    this.hud(s); this.kartlar(s); this.ocak(s); this.tezgah(s); this.tost(s); this.alt(s); this.ipucu(s);
     var y = this.el('yolda');
     if (s.benMesgul > 0) { y.style.display = 'flex'; y.textContent = 'Tepsiyi götürüyorsun… ' + Math.ceil(s.benMesgul) + ' sn (çırak alırsan tezgâhtan ayrılmazsın)'; }
     else y.style.display = 'none';
@@ -50,49 +50,50 @@ const UI = {
     }).join('');
   },
 
+  /* Siparişler üstte tek sırada, geliş sırasıyla. Kartlar yeniden yaratılmaz: yumuşak girip çıkarlar. */
+  kartEl: {},
   kartlar: function (s) {
-    var self = this, h = '';
-    s.siparis.forEach(function (sp) {
-      if (sp.tip !== 'esnaf') return;
-      var e = SIM.esnafBul(sp.esnaf), hazir = !SIM.eksikler(sp).length, oran = Math.max(0, sp.kalan / sp.sure);
-      var gizle = sp.gizli;
-      h += '<div class="kart' + (hazir ? ' hazir' : '') + '" data-e="teslim" data-a="' + sp.id + '">' +
-        '<div class="cb"><i style="width:' + Math.round(oran * 100) + '%;background:' + (oran > 0.5 ? '#2e9e4f' : oran > 0.25 ? '#e0a020' : '#d23b2f') + '"></i></div>' +
-        '<div class="kb"><b>' + e.ikon + ' ' + e.ad + '</b>' + (hazir ? '<em class="gonder">Gönder ▶</em>' : '<em class="' + (sp.veresiye ? 'ver' : 'pes') + '">' + (sp.veresiye ? 'veresiye' : 'peşin') + '</em>') + '</div>' +
-        (gizle ? '<div class="kl gz">“Her zamankinden!”</div><div class="kl gz2">' + sp.kalem.length + ' kalem · defterine bak</div>' : self.kalemHtml(sp, s.tezgah)) +
-        '</div>';
-    });
-    this.yaz('siparisler', h);
-  },
-
-  /* tabure ve ayaküstü müşterilerin sipariş balonları */
-  musteriler: function (s) {
-    var self = this, h = '', j = 0;
-    s.siparis.forEach(function (sp) {
-      if (sp.tip === 'esnaf' || sp.durum !== 'bekle') return;
-      var xo = sp.tip === 'tabure' ? SAHNE.tabureX(sp.koltuk) : 0.69 + (j++) * 0.06;
+    var self = this, kutu = this.el('siparisler'), gorulen = {};
+    var liste = s.siparis.filter(function (sp) { return sp.durum === 'bekle'; }).sort(function (a, b) { return a.id - b.id; }).slice(0, 5);
+    liste.forEach(function (sp) {
+      gorulen[sp.id] = 1;
+      var k = self.kartEl[sp.id];
+      if (!k) {
+        var baslik, ikon, etiket = '';
+        if (sp.tip === 'esnaf') { var e = SIM.esnafBul(sp.esnaf); baslik = e.ad; ikon = e.ikon; etiket = sp.veresiye ? '<em class="ver">veresiye</em>' : '<em class="pes">peşin</em>'; }
+        else if (sp.tip === 'tabure') { baslik = 'Tabure ' + (sp.koltuk + 1); ikon = '🪑'; }
+        else { baslik = 'Ayaküstü'; ikon = '🚶'; }
+        var d = document.createElement('div');
+        d.className = 'kart ' + sp.tip;
+        d.setAttribute('data-e', 'teslim'); d.setAttribute('data-a', sp.id);
+        d.innerHTML = '<div class="kb"><span class="ki">' + ikon + '</span><b>' + baslik + '</b>' + etiket + '</div><div class="kg"></div><div class="cb"><i></i></div><div class="gonder">Gönder ▶</div>';
+        kutu.appendChild(d);
+        k = self.kartEl[sp.id] = { d: d, g: d.querySelector('.kg'), c: d.querySelector('.cb i'), son: '' };
+      }
       var hazir = !SIM.eksikler(sp).length, oran = Math.max(0, sp.kalan / sp.sure);
-      var yukari = sp.tip === 'tabure' && s.yuk.tabure > 6 && sp.koltuk % 2 ? ';bottom:63vh' : '';
-      h += '<div class="mb' + (hazir ? ' hazir' : '') + (sp.tip === 'yolcu' ? ' yolcu' : '') + '" style="left:' + (xo * 100).toFixed(1) + '%' + yukari + '" data-e="teslim" data-a="' + sp.id + '">' +
-        sp.kalem.map(function (k) { return '<div>' + self.nokta(k) + self.KISA[k] + '</div>'; }).join('') +
-        '<div class="cb"><i style="width:' + Math.round(oran * 100) + '%;background:' + (oran > 0.5 ? '#2e9e4f' : oran > 0.25 ? '#e0a020' : '#d23b2f') + '"></i></div></div>';
+      var govde = self.kalemHtml(sp, s.tezgah);
+      if (k.son !== govde) { k.son = govde; k.g.innerHTML = govde; }
+      k.d.classList.toggle('hazir', hazir);
+      k.d.classList.toggle('acele', oran < 0.25);
+      k.c.style.width = (oran * 100).toFixed(1) + '%';
+      k.c.style.background = oran > 0.5 ? '#3fb56a' : oran > 0.25 ? '#f0b030' : '#e2503f';
     });
-    this.yaz('musteri', h);
+    Object.keys(this.kartEl).forEach(function (id) {
+      if (gorulen[id]) return;
+      var k = self.kartEl[id];
+      delete self.kartEl[id];
+      k.d.removeAttribute('data-e'); k.d.classList.add('cik');
+      setTimeout(function () { if (k.d.parentNode) k.d.parentNode.removeChild(k.d); }, 260);
+    });
   },
 
+  /* Çaydanlığın kendisi göstergedir; burada yalnızca dokunma alanı ve küçük bir etiket var. */
   ocak: function (s) {
     var o = SIM.ocak(), h;
-    if (s.demleniyor > 0) {
-      var y = Math.round(100 * (1 - s.demleniyor / o.sure));
-      h = '<div class="cubuk dem"><i style="width:' + y + '%;background:#d9a066"></i><b>' + o.ad + ' · demleniyor ' + Math.ceil(s.demleniyor) + ' sn</b></div>';
-    } else {
-      var bayat = s.dem > 0 && s.demYas > 150;
-      h = '<div class="cubuk dem"><i style="width:' + Math.round(100 * s.dem / o.kap) + '%;background:' + (bayat ? '#4a2a1a' : '#8e1f0c') + '"></i><b>' + o.ad + ' · Dem ' + s.dem + '/' + o.kap + (bayat ? ' · bayat' : '') + '</b></div>';
-    }
-    var acil = s.demleniyor <= 0 && s.dem < 3;
-    h += '<div class="oalt"><div class="cubuk"><i style="width:' + Math.round(100 * s.su / o.su) + '%;background:#3d8fd1"></i><b>Su ' + Math.floor(s.su) + '/' + o.su + '</b></div>' +
-      '<button data-e="demle" class="demle' + (acil ? ' acil' : '') + '"' + (s.demleniyor > 0 ? ' disabled' : '') + '>' + (s.demleniyor > 0 ? '⏳ bekle' : '🍃 Demle (' + s.stok.cay + ')') + '</button></div>';
-    this.yaz('ocakKutu', h);
+    if (s.demleniyor > 0) h = '<span class="ce">⏳ ' + Math.ceil(s.demleniyor) + ' sn</span>';
+    else if (s.dem < 3) h = '<span class="ce acil">🍃 Dokun: demle</span>';
+    else h = '<span class="ce sade">' + s.dem + ' / ' + o.kap + (s.demYas > 150 ? ' · bayat' : '') + '</span>';
+    this.yaz('caydanlik', h);
   },
 
   tezgah: function (s) {
@@ -128,7 +129,7 @@ const UI = {
     for (var k in VERI.urunler) {
       var u = VERI.urunler[k];
       if (!SIM.urunAcik(k)) continue;
-      if (u.tur === 'oralet') h += '<button class="ub' + (s.stok[k] < 1 ? ' yok' : '') + '" data-e="toz" data-a="' + k + '"><i style="background:' + u.renk + '"></i>' + self.KISA[k] + '<small>' + s.stok[k] + '</small></button>';
+      if (u.tur === 'oralet') h += '<button class="ub' + (s.stok[k] < 1 ? ' yok' : '') + '" data-e="toz" data-a="' + k + '"><i class="kav" style="--r:' + u.renk + '"></i>' + self.KISA[k] + '<small>' + s.stok[k] + '</small></button>';
     }
     h += '<button class="ub' + (s.stok.limon < 1 ? ' yok' : '') + '" data-e="limon"><i style="background:#f4e64e"></i>Dilim 🍋<small>' + s.stok.limon + '</small></button>';
     for (var t in VERI.urunler) {
@@ -145,11 +146,11 @@ const UI = {
   ipucu: function (s) {
     var m = '';
     if (s.toplam.servis < 8 && !s.gunSonu) {
-      if (s.dem < 1 && s.demleniyor <= 0 && !s.aktif) m = '① Soldaki “Çay demle” düğmesine dokun.';
-      else if (s.demleniyor > 0 && !s.tezgah.length) m = 'Çay demleniyor… Bu arada oralet seçip SU’ya basabilirsin.';
+      if (s.dem < 1 && s.demleniyor <= 0 && !s.aktif) m = '① Soldaki çaydanlığa dokun: çay demle.';
+      else if (s.demleniyor > 0 && !s.tezgah.length) m = 'Çay demleniyor… Bu arada oralet kavanozuna, sonra SU’ya basabilirsin.';
       else if (!s.tezgah.length && !s.aktif) m = '② DEM’e bas: 1 = açık, 2 = demli, 3 = tavşan kanı. Sonra SU’ya bas.';
       else if (s.aktif) m = '③ SU’ya basınca bardak tezgâha gelir.';
-      else if (s.siparis.length) m = '④ Kalemleri tamamlanan sipariş kartına / balonuna dokun: gönder.';
+      else if (s.siparis.length) m = '④ Kalemleri tamamlanan sipariş kartına dokun: gönder.';
       else m = 'Sipariş bekleniyor… Esnaf kapıdan el sallar, müşteri tabureye oturur.';
     } else if (s.temiz < 1 && s.kirli > 0 && !s.bulasikci) m = 'Temiz bardak kalmadı: alttaki lavaboya dokunup yıka.';
     var e = this.el('ipucu');
@@ -165,7 +166,7 @@ const UI = {
     else if (e === 'su') tamam = SIM.suBas();
     else if (e === 'toz') tamam = SIM.tozKoy(a);
     else if (e === 'limon') tamam = SIM.limonKoy();
-    else if (e === 'demle') tamam = SIM.demle();
+    else if (e === 'demle') { if (s.demleniyor <= 0 && s.dem >= 3) { this.bildir('Demlik dolu', 'Dem azalınca yeniden demle (kalan ' + s.dem + ').'); return; } tamam = SIM.demle(); }
     else if (e === 'yika') tamam = SIM.yika();
     else if (e === 'dok') tamam = SIM.bardakDok();
     else if (e === 'at') tamam = SIM.tezgahAt(parseInt(a, 10));
@@ -259,9 +260,9 @@ const UI = {
   s_dukkan: function () {
     var s = D.s, self = this, h = '<div class="bolum">Çay ocağı</div>';
     var o = SIM.ocak(), oy = VERI.ocaklar[s.ocak + 1];
-    h += self.satir(o.ikon, o.ad, 'Kapasite <b>' + o.kap + ' dem</b> (≈' + Math.floor(o.kap / 2) + ' demli çay) · demleme <b>' + o.sure + ' sn</b> · su ' + o.su,
+    h += self.satir(o.ikon, o.ad, 'Kapasite <b>' + o.kap + ' dem</b> (≈' + Math.floor(o.kap / 2) + ' demli çay) · demleme <b>' + o.sure + ' sn</b>',
       oy ? self.dugme(oy.ad + '<br>' + self.para(oy.fiyat), 'UI.yap(\'ocakAl\')') : '<span class="tam">en üst</span>');
-    if (oy) h += '<div class="not kucuk">Sonraki: ' + oy.ad + ' → kapasite ' + oy.kap + ' dem, demleme ' + oy.sure + ' sn, su ' + oy.su + '</div>';
+    if (oy) h += '<div class="not kucuk">Sonraki: ' + oy.ad + ' → kapasite ' + oy.kap + ' dem, demleme ' + oy.sure + ' sn</div>';
     var t = SIM.tostcu(), ty = VERI.tostcular[s.tost + 1];
     h += '<div class="bolum">Tost makinesi</div>';
     h += self.satir('🥪', t.ad, '<b>' + t.goz + ' göz</b> · pişme <b>' + t.sure + ' sn</b> · ' + (t.yanma ? t.yanma + ' sn sonra yanar' : 'yakmaz'),
@@ -321,7 +322,7 @@ const UI = {
     var s = D.s, self = this, h = '<div class="not">Toplam alacak: <b>' + this.para(SIM.toplamBorc()) + '</b> · Hesap günü her 7 günde bir (sonraki: ' + (Math.ceil(s.gun / 7) * 7) + '. gün akşamı). “İste” günde bir kez; sağlam ödemeyen esnaf bozulabilir.</div>';
     SIM.acikEsnaf().forEach(function (e) {
       var k = s.esnaf[e.id];
-      var zevk = k.tanisma >= 3 ? 'Her zamanki: <b>' + e.zevk.map(function (z) { return VERI.urunler[z].ad; }).join(' + ') + '</b>' : 'Damak zevki: ' + (3 - k.tanisma) + ' teslimat sonra öğrenirsin';
+      var zevk = 'En çok istediği: <b>' + e.zevk.filter(function (z, i, d) { return d.indexOf(z) === i; }).map(function (z) { return VERI.urunler[z].ad; }).join(', ') + '</b>';
       h += self.satir(e.ikon, e.kisi + ' <em>alacak ' + self.para(k.borc) + '</em>', zevk + ' · sadakat ' + Math.round(k.sadakat) + ' · ' + (k.veresiye ? 'veresiye açık' : 'yalnızca peşin'),
         self.dugme('İste', 'UI.yap(\'iste\',\'' + e.id + '\')', k.borc <= 0 || k.istendi) + self.dugme(k.veresiye ? 'Veresiyeyi kapat' : 'Veresiye aç', 'UI.yap(\'veresiyeDegis\',\'' + e.id + '\')'));
     });
@@ -384,31 +385,27 @@ const UI = {
     else if (ad === 'tostHazir') SES.cal('zil');
     else if (ad === 'tostYandi') {
       SES.cal('hata');
-      if (s.cirak.length) { SAHNE.balon(0.22, 0.52, L.yanik[0]); SES.konus([{ m: L.yanik[0], kim: 'cirak' }]); }
+      if (s.cirak.length) SES.konus([{ m: L.yanik[0], kim: 'cirak' }]);
       else UI.bildir('Tost yandı', 'Makinede fazla kaldı.', 'kotu');
     }
     else if (ad === 'siparis') {
       SES.cal('siparis');
-      var m = sec(v.sp.c === 'k' ? L.musteriK : L.musteriE), p = yer(v.sp);
-      if (v.sp.gizli) m = 'Çaycı, her zamankinden!';
-      if (Math.random() < 0.45) { SAHNE.balon(p[0], p[1], m); SES.konus([{ m: m, kim: v.sp.c }]); }
+      var m = sec(v.sp.c === 'k' ? L.musteriK : L.musteriE);
+      SES.konus([{ m: m, kim: v.sp.c }]);
     }
     else if (ad === 'teslim') {
       SES.cal('para');
-      var p2 = yer(v.sp), ben = sec(v.c === 'k' ? L.benK : L.benE), tes = sec(v.c === 'k' ? L.tesekkurK : L.tesekkurE);
-      SAHNE.balon(p2[0], p2[1] + 0.07, '+' + (v.tutar + v.bahsis) + ' ₺' + (v.sp.veresiye ? ' (deftere)' : ''), 1.8);
+      var ben = sec(v.c === 'k' ? L.benK : L.benE), tes = sec(v.c === 'k' ? L.tesekkurK : L.tesekkurE);
       if (v.sp.tip !== 'esnaf') {
-        SAHNE.balon(0.5, 0.66, ben, 1.8);
         SES.konus([{ m: ben, kim: 'ben' }, { m: tes, kim: v.c }]);
-        setTimeout(function () { SAHNE.balon(p2[0], p2[1], tes); }, 1300);
-      } else if (v.sp.gizli) UI.bildir('Müdavimini bildin', 'Her zamankini götürdün: bahşiş arttı.', 'iyi');
+      } else if (v.sp.gizli && s.toplam.servis < 400) UI.bildir('Müdavimini bildin', 'Her zamankini götürdün: bahşiş arttı.', 'iyi');
     }
-    else if (ad === 'cirakGit') { var g = sec(L.cirakGit); SAHNE.balon(0.22, 0.52, g, 1.8); SES.konus([{ m: g, kim: 'cirak' }]); }
-    else if (ad === 'cirakDon') { if (Math.random() < 0.5) { var d = sec(L.cirakDon); SAHNE.balon(0.22, 0.52, d, 1.8); SES.konus([{ m: d, kim: 'cirak' }]); } }
+    else if (ad === 'cirakGit') { SES.konus([{ m: sec(L.cirakGit), kim: 'cirak' }]); }
+    else if (ad === 'cirakDon') { if (Math.random() < 0.5) { SES.konus([{ m: sec(L.cirakDon), kim: 'cirak' }]); } }
     else if (ad === 'kacti') {
       SES.cal('hata');
-      var k = sec(L.kizgin), p3 = yer(v.sp);
-      SAHNE.balon(p3[0], p3[1], k); SES.konus([{ m: k, kim: v.sp.c }]);
+      var k = sec(L.kizgin);
+      SES.konus([{ m: k, kim: v.sp.c }]);
     }
     else if (ad === 'seviye') {
       SES.cal('seviye');

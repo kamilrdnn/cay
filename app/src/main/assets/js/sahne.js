@@ -1,7 +1,7 @@
 /* Çay Ocağı — çarşı sahnesi (canvas) */
 'use strict';
 
-const SAHNE = {
+var SAHNE = {
   c: null, x: null, W: 0, H: 0, t: 0,
   yayalar: [], balonlar: [], damlalar: [],
   TEN: ['#f1c9a5', '#e0ac7e', '#c98d5e', '#f5d5b8'],
@@ -44,7 +44,8 @@ const SAHNE = {
     return n === 1 ? 0.5 : bas + (son - bas) * (i / (n - 1));
   },
 
-  balon: function (xOran, yOran, metin, sure) {
+  balon: function () { /* konuşmalar yalnızca seslidir */ },
+  balonEski: function (xOran, yOran, metin, sure) {
     this.balonlar.push({ x: xOran, y: yOran, m: metin, kalan: sure || 2.6, top: sure || 2.6 });
     if (this.balonlar.length > 3) this.balonlar.shift();
   },

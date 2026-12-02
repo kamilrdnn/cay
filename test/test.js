@@ -83,6 +83,10 @@ bekle(D.s.cirak.length === 2 && SIM.iseAl('cirak') === false, 'en fazla iki çı
 sp = SIM.siparisAc('esnaf', VERI.esnaf[1]); sp.kalem = ['kivi'];
 SIM.teslim(sp.id);
 bekle(D.s.benMesgul === 0 && D.s.cirak[0].mesgul > 0, 'çırak varken tepsiyi çırak götürür');
+D.s.siparis = []; D.s.itibar = 100; for (let i = 0; i < 4000; i++) SIM.siparisUret(1);
+bekle(D.s.siparis.filter(x => x.durum === 'bekle').length === SIM.siparisUst() && SIM.siparisUst() <= 5, 'aynı anda en çok ' + SIM.siparisUst() + ' sipariş bekler');
+D.s.siparis = []; D.s.su = 0; D.s.dem = 5; SIM.demBas();
+bekle(SIM.suBas() === true, 'su sınırsız');
 const once = VERI.ocaklar[0].sure;
 D.s.para = 99999; SIM.ocakAl();
 bekle(SIM.ocak().sure < once && SIM.ocak().kap > VERI.ocaklar[0].kap, 'ocak yükseltmesi süreyi kısaltır, kapasiteyi artırır');

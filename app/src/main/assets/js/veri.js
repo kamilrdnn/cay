@@ -44,7 +44,7 @@ const VERI = {
     { ad: 'Rize birinci',  carpan: 1.2,  fiyat: 1.45 }
   ],
 
-  /* Ocak kademeleri: kap = dem birimi (açık 1, demli 2, tavşan 3), sure = demleme sn, su = sıcak su kapasitesi, suHiz = sn başına dolan su */
+  /* Ocak kademeleri: kap = dem birimi (açık 1, demli 2, tavşan 3), sure = demleme sn. Sıcak su sınırsızdır. */
   ocaklar: [
     { ad: 'Küçük çaydanlık',  kap: 16,  sure: 24, su: 12, suHiz: 0.45, fiyat: 0,     ikon: '🫖' },
     { ad: 'Büyük çaydanlık',  kap: 30,  sure: 19, su: 20, suHiz: 0.7,  fiyat: 1800,  ikon: '🫖' },

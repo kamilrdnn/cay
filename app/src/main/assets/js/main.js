@@ -8,10 +8,13 @@ const OYUN = {
   NOTLAR: [
     'İlk sürüm: çarşıda çay ocağı',
     'Dem / su ile açık, demli, tavşan kanı, limonlu çay; oralet ve tost çeşitleri',
-    'Esnafın damak zevki, veresiye defteri ve haftalık hesap günü',
+    'Veresiye defteri ve haftalık hesap günü',
     'İki çırak, bulaşıkçı, kalfa; şubeler ve şube personeli',
     'Çaydanlıktan çay kazanına ocak yükseltmeleri, tost makinesi, tabure',
-    'Türkçe diyalog sesleri'
+    'Üç boyutlu çarşı: yürüyen, bekleyen, el sallayan karakterler',
+    'Siparişler üstte tek sırada, geliş sırasıyla (en çok 5)',
+    'Sıcak su sınırsız; kalan dem cam demlikten görünür',
+    'Türkçe sesli diyaloglar (yazı balonu yok)'
   ],
 
   ac: function () {
@@ -31,7 +34,7 @@ const OYUN = {
     SES.hazirla();
     UI.el('acilis').style.display = 'none';
     UI.el('oyun').style.display = 'block';
-    UI.onbellek = {};
+    UI.onbellek = {}; UI.kartEl = {}; UI.el('siparisler').innerHTML = '';
     if (!this.calisiyor) {
       this.calisiyor = true;
       D.dinleyen.push(function (ad, v) { UI.olay(ad, v); });
@@ -41,7 +44,7 @@ const OYUN = {
     UI.tazele();
     if (D.s.gunSonu) UI.gunSonuGoster();
     else if (yeni) UI.modal('Hoş geldin usta', '<div class="not">Dedenden kalan ocağı devraldın. Kasada <b>' + UI.para(D.s.para) + '</b>, rafta biraz çay, oralet ve tostluk var.</div>' +
-      '<div class="not"><b>Nasıl oynanır?</b><br>• Önce <b>çay demle</b>; demlikte ne kadar dem kaldığını soldaki çubuktan görürsün.<br>• <b>DEM</b>: 1 basış açık, 2 demli, 3 tavşan kanı. Sonra <b>SU</b>.<br>• Oralet için kavanoza, ardından SU’ya bas. Tost için tost düğmesine bas, pişince AL.<br>• Kalemleri tamamlanan <b>siparişe dokun</b>: gönder.<br>• Esnaf çoğu zaman <b>veresiye</b> içer; defterden takip et.</div>' +
+      '<div class="not"><b>Nasıl oynanır?</b><br>• Önce soldaki <b>çaydanlığa dokun</b>: çay demlenir. Cam demlikteki seviye kalan demi gösterir.<br>• <b>DEM</b>: 1 basış açık, 2 demli, 3 tavşan kanı. Sonra <b>SU</b>.<br>• Oralet için kavanoza, ardından SU’ya bas. Tost için tost düğmesine bas, pişince AL.<br>• Kalemleri tamamlanan <b>siparişe dokun</b>: gönder.<br>• Esnaf çoğu zaman <b>veresiye</b> içer; defterden takip et.</div>' +
       '<button class="btn genis" onclick="UI.modalKapat()">Başla</button>');
     this.surumNotu();
     setTimeout(function () { try { GUNCELLE.kontrol(false); } catch (e) {} }, 4000);
@@ -110,6 +113,13 @@ window.oyunDurdur = function () { OYUN.arkada = true; if (D.s) D.kaydet(); };
 window.oyunDevam = function () { OYUN.arkada = false; OYUN.son = performance.now(); };
 
 window.OYUN = OYUN;
-SAHNE.kur(document.getElementById('tuval'));
-D.yeni();
-OYUN.ac();
+/* modül (üç boyutlu sahne) yüklendikten sonra başla; WebGL yoksa iki boyutlu sahne kalır */
+window.addEventListener('load', function () {
+  var uc = false;
+  if (window.SAHNE3) {
+    try { window.SAHNE3.kur(); window.SAHNE = window.SAHNE3; uc = true; } catch (e) { uc = false; }
+  }
+  if (!uc) { document.getElementById('tuval3').style.display = 'none'; document.getElementById('tuval').style.display = 'block'; SAHNE.kur(document.getElementById('tuval')); }
+  D.yeni();
+  OYUN.ac();
+});

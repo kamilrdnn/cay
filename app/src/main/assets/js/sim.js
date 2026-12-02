@@ -76,9 +76,8 @@ const SIM = {
     if (s.benMesgul > 0) return false;
     var urun = this.aktifUrun();
     if (!urun) { this.uyar('Boş bardak', 'Önce DEM’e bas ya da oralet seç.'); return false; }
-    if (s.su < 1) { this.uyar('Su ısınıyor', 'Sıcak su bitti, biraz bekle.', 'kotu'); return false; }
     if (s.tezgah.length >= s.yuk.tezgah) { this.uyar('Tezgâh dolu', 'Önce hazır olanları gönder.', 'kotu'); return false; }
-    s.su--; s.tezgah.push(urun); s.aktif = null;
+    s.tezgah.push(urun); s.aktif = null;
     if (VERI.urunler[urun].tur === 'cay' && s.stok.seker > 0) s.stok.seker--;
     D.yay('su');
     return true;
@@ -233,6 +232,8 @@ const SIM = {
     }
   },
 
+  siparisUst: function () { return D.s.sev >= 4 ? 5 : 4; },
+
   talep: function () {
     var h = D.s.dk / 60, o = D.s.olay, t;
     if (h < 10) t = 1.25; else if (h < 12) t = 1.0; else if (h < 14) t = 1.35; else if (h < 17) t = 0.9; else t = 1.1;
@@ -271,11 +272,7 @@ const SIM = {
     var s = D.s, kalem, gizli = false, sabir = 1, ver = false, c;
     if (tip === 'esnaf') {
       var k = s.esnaf[es.id];
-      if (k.tanisma >= 3 && this.rnd() < 0.35 && es.zevk.every(function (z) { return SIM.urunAcik(z); })) {
-        kalem = es.zevk.slice(); gizli = true;
-      } else {
-        kalem = this.kalemUret(this.ri(1, Math.min(4, 2 + Math.floor(s.sev / 3))), es.zevk, tip);
-      }
+      kalem = this.kalemUret(this.ri(1, Math.min(4, 2 + Math.floor(s.sev / 3))), es.zevk, tip);
       sabir = es.sabir * 1.25; ver = k.veresiye && this.rnd() < 0.55; c = es.c;
     } else if (tip === 'tabure') {
       kalem = this.kalemUret(this.rnd() < 0.3 ? 2 : 1, null, tip); c = this.rnd() < 0.3 ? 'k' : 'e';
@@ -296,25 +293,28 @@ const SIM = {
 
   siparisUret: function (dkGecen) {
     var s = D.s, self = this, t = this.talep(), o = s.olay;
-    var say = { esnaf: 0, tabure: 0, yolcu: 0 }, esnafta = {};
-    s.siparis.forEach(function (x) { say[x.tip]++; if (x.esnaf) esnafta[x.esnaf] = 1; });
+    var say = { esnaf: 0, tabure: 0, yolcu: 0 }, esnafta = {}, bekleyen = 0;
+    s.siparis.forEach(function (x) { say[x.tip]++; if (x.esnaf) esnafta[x.esnaf] = 1; if (x.durum === 'bekle') bekleyen++; });
+    /* ekranda yığılma olmasın: aynı anda en çok 4 (ileride 5) sipariş bekler */
+    var ust = this.siparisUst();
+    if (bekleyen >= ust) return;
 
     var esnafUst = Math.min(6, 2 + Math.floor(s.sev / 2));
     var ec = o === 'yagmur' ? 1.6 : 1;
     this.acikEsnaf().forEach(function (e) {
-      if (esnafta[e.id] || say.esnaf >= esnafUst) return;
-      var p = 0.022 * t * ec * (0.5 + s.esnaf[e.id].sadakat / 100) * dkGecen;
+      if (esnafta[e.id] || say.esnaf >= esnafUst || bekleyen >= ust) return;
+      var p = 0.03 * t * ec * (0.5 + s.esnaf[e.id].sadakat / 100) * dkGecen;
       if (!s.esnaf[e.id].veresiye) p *= 0.6;
-      if (self.rnd() < p) { self.siparisAc('esnaf', e); say.esnaf++; }
+      if (self.rnd() < p) { self.siparisAc('esnaf', e); say.esnaf++; bekleyen++; }
     });
 
-    if (say.tabure < s.yuk.tabure) {
+    if (bekleyen < ust && say.tabure < s.yuk.tabure) {
       var tc = (o === 'mac' && s.dk >= 17 * 60) ? 3 : 1;
-      if (this.rnd() < 0.05 * t * tc * (0.4 + s.itibar / 80) * (1 + s.yuk.tabure / 8) * dkGecen) this.siparisAc('tabure');
+      if (this.rnd() < 0.075 * t * tc * (0.4 + s.itibar / 80) * (1 + s.yuk.tabure / 8) * dkGecen) { this.siparisAc('tabure'); bekleyen++; }
     }
-    if (say.yolcu < Math.min(4, 2 + Math.floor(s.yuk.tabela / 2))) {
+    if (bekleyen < ust && say.yolcu < 2) {
       var yc = o === 'pazar' ? 2 : o === 'yagmur' ? 0.4 : 1;
-      if (this.rnd() < 0.03 * t * yc * (1 + 0.4 * s.yuk.tabela) * dkGecen) this.siparisAc('yolcu');
+      if (this.rnd() < 0.045 * t * yc * (1 + 0.4 * s.yuk.tabela) * dkGecen) this.siparisAc('yolcu');
     }
   },
 
@@ -332,7 +332,6 @@ const SIM = {
       s.demleniyor -= dt;
       if (s.demleniyor <= 0) { s.demleniyor = 0; s.dem = this.ocak().kap; s.demYas = 0; D.yay('demHazir'); }
     } else if (s.dem > 0) s.demYas += dkGecen;
-    s.su = Math.min(this.ocak().su, s.su + this.ocak().suHiz * dt);
 
     /* tost */
     var kesinti = this.kesintiVar(), yanma = this.tostcu().yanma;
@@ -410,11 +409,11 @@ const SIM = {
     });
     if (!ihtiyac.length || s.aktif) return;
     var k = ihtiyac[0], dem = VERI.urunler[k].dem;
-    if (s.demleniyor > 0 || s.dem < dem || s.su < 1 || s.temiz < 1 || s.tezgah.length >= s.yuk.tezgah) {
+    if (s.demleniyor > 0 || s.dem < dem || s.temiz < 1 || s.tezgah.length >= s.yuk.tezgah) {
       if (s.dem < 1 && s.demleniyor <= 0 && s.stok.cay > 0) this.demle();
       return;
     }
-    s.dem -= dem; s.su--; s.temiz--; s.tezgah.push(k);
+    s.dem -= dem; s.temiz--; s.tezgah.push(k);
     if (s.stok.seker > 0) s.stok.seker--;
   },
 
@@ -494,7 +493,7 @@ const SIM = {
     s.gun++; s.dk = VERI.GUN_BAS; s.gunSonu = null; s.gunluk = D.bosGunluk();
     s.olay = s.gun < 3 ? 'normal' : this.olaySec();
     s.fiyatCarpan = this.r(0.9, 1.12) * (s.olay === 'zam' ? 1.25 : s.olay === 'indirim' ? 0.8 : 1);
-    s.zabitaBakildi = false; s.su = this.ocak().su;
+    s.zabitaBakildi = false;
     for (var k in s.esnaf) s.esnaf[k].istendi = 0;
     D.kaydet();
     D.yay('yeniGun');
@@ -528,7 +527,7 @@ const SIM = {
   ocakAl: function () {
     var s = D.s, y = VERI.ocaklar[s.ocak + 1];
     if (!y || !this.ode(y.fiyat)) return false;
-    s.ocak++; s.su = y.su;
+    s.ocak++;
     if (s.demleniyor > 0) s.demleniyor = Math.min(s.demleniyor, y.sure);
     D.yay('yukseltme');
     return true;
