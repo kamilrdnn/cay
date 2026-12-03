@@ -177,7 +177,7 @@ const UI = {
     else if (e === 'hiz') { s.hiz = s.hiz === 1 ? 2 : s.hiz === 2 ? 3 : 1; }
     else if (e === 'durak') { s.durak = !s.durak; }
     else if (e === 'olay') { var o = SIM.olayBilgi(); this.bildir(o.ad, o.acik, 'uyari'); }
-    if (tamam === false && (e === 'dem' || e === 'su' || e === 'teslim' || e === 'toz' || e === 'tostKoy')) SES.cal('hata');
+    if (tamam === false && (e === 'dem' || e === 'su' || e === 'teslim' || e === 'toz' || e === 'tostKoy')) SES.efekt('hata');
     if (tamam && window.AndroidKabuk && (e === 'dem' || e === 'su' || e === 'teslim')) { try { AndroidKabuk.titret(12); } catch (x) {} }
     this.tazele();
   },
@@ -231,7 +231,7 @@ const UI = {
     var g = document.querySelector('#modalIc .mgov');
     this._kaydir = g ? g.scrollTop : 0; this._kaydirSekme = this.sekme;
     var a = Array.prototype.slice.call(arguments, 1);
-    if (SIM[fn].apply(SIM, a)) SES.cal('para'); else SES.cal('hata');
+    if (SIM[fn].apply(SIM, a)) SES.efekt('para'); else SES.efekt('hata');
     this.menu();
   },
   satir: function (ikon, ad, acik, dugme) {
@@ -334,15 +334,21 @@ const UI = {
     try { if (window.AndroidKabuk) surum = AndroidKabuk.surum(); } catch (e) {}
     var h = '<div class="bolum">Ses</div>';
     h += this.satir('🔊', 'Ses efektleri', 'Dem, su, para, zil', '<button class="btn" onclick="UI.ayar(\'ses\')">' + (s.ayar.ses ? 'Açık' : 'Kapalı') + '</button>');
-    h += this.satir('🗣️', 'Türkçe diyalog sesleri', '“Çaycı çay ver”, “Buyur abim”, “Eline sağlık”… Telefonun Türkçe konuşma motorunu kullanır.',
-      '<button class="btn" onclick="UI.ayar(\'konusma\')">' + (s.ayar.konusma ? 'Açık' : 'Kapalı') + '</button><button class="btn" onclick="SES.konus([{m:\'Çaycı, çay ver!\',kim:\'e\'},{m:\'Buyur abim.\',kim:\'ben\'},{m:\'Eline sağlık yavrum.\',kim:\'k\'},{m:\'Hemen götürüyorum usta!\',kim:\'cirak\'}],true)">Dene</button>');
+    h += this.satir('🗣️', 'Diyalog sesleri', 'Müşteri, esnaf, çırak ve usta ayrı ayrı seslerle konuşur.',
+      '<button class="btn" onclick="UI.ayar(\'konusma\')">' + (s.ayar.konusma ? 'Açık' : 'Kapalı') + '</button><button class="btn" onclick="UI.sesDene()">Dene</button>');
+    h += '<div class="bolum">Görüntü</div>';
+    h += this.satir('🌤️', 'Gölgeler', 'Telefon ısınır ya da takılırsa kapat.', '<button class="btn" onclick="UI.ayar(\'golge\')">' + (s.ayar.golge !== false ? 'Açık' : 'Kapalı') + '</button>');
     h += '<div class="bolum">Oyun</div>';
     h += this.satir('📊', 'Genel durum', 'Toplam servis ' + s.toplam.servis + ' · toplam ciro ' + this.para(s.toplam.ciro) + ' · kaçan ' + s.toplam.kacan + ' · itibar ' + Math.round(s.itibar) + '/100', '');
     h += this.satir('⬇️', 'Güncelleme', 'Sürüm ' + (surum || 'tarayıcı'), '<button class="btn" onclick="GUNCELLE.kontrol(true)">Denetle</button>');
     h += this.satir('🗑️', 'Baştan başla', 'Bütün ilerleme silinir', '<button class="btn kirmizi" onclick="UI.sifirSor()">Sıfırla</button>');
     return h;
   },
-  ayar: function (k) { D.s.ayar[k] = !D.s.ayar[k]; this.menu(); },
+  ayar: function (k) { D.s.ayar[k] = k === 'golge' ? D.s.ayar.golge === false : !D.s.ayar[k]; if (k === 'ses') SES.ortam(false); this.menu(); },
+  sesDene: function () {
+    SES.hazirla();
+    SES.konus([{ g: 'musteriE', i: 0, k: 'e2', yon: -0.4 }, { g: 'benE', i: 0, k: 'b' }, { g: 'tesekkurK', i: 0, k: 'k1', yon: 0.4 }, { g: 'cirakGit', i: 0, k: 'c1', yon: -0.6 }, { g: 'tesekkurE', i: 2, k: 'e3', yon: 0.3 }], true);
+  },
   sifirSor: function () {
     this.modal('Emin misin?', '<div class="not">Bütün ilerleme silinecek.</div><button class="btn genis kirmizi" onclick="OYUN.sifirla()">Evet, baştan başla</button><button class="btn genis ikincil" style="margin-top:8px" onclick="UI.menu(\'ayar\')">Vazgeç</button>');
   },
@@ -372,50 +378,63 @@ const UI = {
 
   /* ---------------- motor olayları ---------------- */
 
+  /* konuşan kişinin sahnedeki yeri: sağ-sol ses dengesi ve uzaklığa göre ses düzeyi */
+  sesYeri: function (sp) {
+    if (sp.tip === 'esnaf') { var x = SAHNE.dukkanMerkez ? SAHNE.dukkanMerkez(sp.esnaf) / 13 : 0; return { yon: x, ses: 0.5 }; }
+    if (sp.tip === 'tabure') return { yon: SAHNE.tabureWX ? SAHNE.tabureWX(sp.koltuk) / 5 : 0, ses: 1 };
+    return { yon: 0.6, ses: 0.9 };
+  },
+  /* aynı kişi hep aynı sesle konuşur */
+  sesSira: function (sp) {
+    if (sp.tip === 'esnaf') { for (var i = 0; i < VERI.esnaf.length; i++) if (VERI.esnaf[i].id === sp.esnaf) return i; }
+    return sp.gorunum + sp.id;
+  },
+
   olay: function (ad, v) {
-    var s = D.s, L = VERI.laf, sec = function (d) { return d[Math.floor(Math.random() * d.length)]; };
-    var yer = function (sp) {
-      if (sp.tip === 'esnaf') return [SAHNE.dukkanX(sp.esnaf), 0.3];
-      if (sp.tip === 'tabure') return [SAHNE.tabureX(sp.koltuk), 0.4];
-      return [0.75, 0.44];
-    };
-    if (ad === 'dem' || ad === 'su' || ad === 'toz' || ad === 'yika') { SES.cal(ad); if (ad !== 'yika' && SAHNE.dok) SAHNE.dok(ad); }
-    else if (ad === 'demle') SES.cal('toz');
-    else if (ad === 'demHazir') { SES.cal('zil'); UI.bildir('Çay demlendi', 'Demlik doldu, tavşan kanı.', 'iyi'); }
-    else if (ad === 'tostHazir') SES.cal('zil');
+    var s = D.s;
+    if (ad === 'dem' || ad === 'su' || ad === 'toz' || ad === 'yika') { SES.efekt(ad); if (ad !== 'yika' && SAHNE.dok) SAHNE.dok(ad); }
+    else if (ad === 'demle') SES.efekt('toz');
+    else if (ad === 'demHazir') { SES.efekt('zil'); UI.bildir('Çay demlendi', 'Demlik doldu, tavşan kanı.', 'iyi'); }
+    else if (ad === 'tostHazir') SES.efekt('zil');
     else if (ad === 'tostYandi') {
-      SES.cal('hata');
-      if (s.cirak.length) SES.konus([{ m: L.yanik[0], kim: 'cirak' }]);
+      SES.efekt('hata');
+      if (s.cirak.length) { SES.konus([SES.sec('yanik', 0, { yon: -0.6 })]); if (SAHNE.cirakKonustur) SAHNE.cirakKonustur(1.4); }
       else UI.bildir('Tost yandı', 'Makinede fazla kaldı.', 'kotu');
     }
     else if (ad === 'siparis') {
-      SES.cal('siparis');
-      var m = sec(v.sp.c === 'k' ? L.musteriK : L.musteriE);
-      SES.konus([{ m: m, kim: v.sp.c }]);
-      setTimeout(function () { if (SAHNE.konustur) SAHNE.konustur(v.sp, 1.8); }, 300);
+      SES.efekt('siparis');
+      var y = UI.sesYeri(v.sp), sp = v.sp;
+      SES.konus([SES.sec(sp.c === 'k' ? 'musteriK' : 'musteriE', UI.sesSira(sp), { yon: y.yon, ses: y.ses, basla: function (sure) { if (SAHNE.konustur) SAHNE.konustur(sp, sure); } })]);
     }
     else if (ad === 'teslim') {
-      SES.cal('para');
-      var ben = sec(v.c === 'k' ? L.benK : L.benE), tes = sec(v.c === 'k' ? L.tesekkurK : L.tesekkurE);
-      if (v.sp.tip !== 'esnaf') {
-        SES.konus([{ m: ben, kim: 'ben' }, { m: tes, kim: v.c }]);
-        setTimeout(function () { if (SAHNE.konustur) SAHNE.konustur(v.sp, 1.6); }, 1500);
-      } else if (SAHNE.esnafIc) { var es = SIM.esnafBul(v.sp.esnaf); SAHNE.esnafIc(es.id, es.uzak * 0.9, 14); }
-      if (v.sp.gizli && s.toplam.servis < 400) UI.bildir('Müdavimini bildin', 'Her zamankini götürdün: bahşiş arttı.', 'iyi');
+      SES.efekt('para'); SES.efekt('bardak');
+      var sp2 = v.sp, y2 = UI.sesYeri(sp2);
+      if (sp2.tip !== 'esnaf') {
+        SES.konus([SES.sec(v.c === 'k' ? 'benK' : 'benE', 0, { ses: 1 }),
+          SES.sec(v.c === 'k' ? 'tesekkurK' : 'tesekkurE', UI.sesSira(sp2), { yon: y2.yon, ses: y2.ses, basla: function (sure) { if (SAHNE.konustur) SAHNE.konustur(sp2, sure); } })]);
+      } else if (SAHNE.esnafIc) { var es = SIM.esnafBul(sp2.esnaf); SAHNE.esnafIc(es.id, es.uzak * 0.9, 14); }
     }
-    else if (ad === 'cirakGit') { SES.konus([{ m: sec(L.cirakGit), kim: 'cirak' }]); if (SAHNE.cirakKonustur) SAHNE.cirakKonustur(1.6); }
-    else if (ad === 'cirakDon') { if (Math.random() < 0.5) { SES.konus([{ m: sec(L.cirakDon), kim: 'cirak' }]); } }
+    else if (ad === 'cirakGit') {
+      var ci = s.cirak.indexOf(v.cirak);
+      SES.konus([SES.sec('cirakGit', ci, { yon: -0.6, basla: function (sure) { if (SAHNE.cirakKonustur) SAHNE.cirakKonustur(sure); } })]);
+    }
+    else if (ad === 'cirakDon') {
+      SES.efekt('bardak');
+      if (Math.random() < 0.6) SES.konus([SES.sec('cirakDon', s.cirak.indexOf(v.cirak), { yon: -0.6 })]);
+    }
     else if (ad === 'kacti') {
-      SES.cal('hata');
-      var k = sec(L.kizgin);
-      SES.konus([{ m: k, kim: v.sp.c }]);
+      SES.efekt('hata');
+      var sp3 = v.sp, y3 = UI.sesYeri(sp3);
+      /* kızgın cümle de o müşterinin kendi sesiyle: kadınlar listenin ikinci yarısında */
+      var ks = SES.sec('kizgin', (UI.sesSira(sp3) % 3) + (sp3.c === 'k' ? 3 : 0), { yon: y3.yon, ses: y3.ses });
+      SES.konus([ks], true);
     }
     else if (ad === 'seviye') {
-      SES.cal('seviye');
+      SES.efekt('seviye');
       UI.bildir('Seviye ' + v.sev, v.yeni.length ? 'Açıldı: ' + v.yeni.join(', ') : 'Çarşıda adın duyuluyor.', 'iyi');
     }
-    else if (ad === 'gunSonu') UI.gunSonuGoster();
-    else if (ad === 'yeniGun') { var o = SIM.olayBilgi(); UI.bildir(s.gun + '. gün · ' + o.ad, o.acik, 'uyari'); }
+    else if (ad === 'gunSonu') { SES.ortam(false); UI.gunSonuGoster(); }
+    else if (ad === 'yeniGun') { SES.ortam(true); var o = SIM.olayBilgi(); UI.bildir(s.gun + '. gün · ' + o.ad, o.acik, 'uyari'); }
   }
 };
 

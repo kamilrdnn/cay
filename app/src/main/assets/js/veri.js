@@ -129,18 +129,17 @@ const VERI = {
     { id: 'indirim', ad: 'Toptancıda kampanya', acik: 'Bugün her şey %20 ucuz.', agir: 1 }
   ],
 
-  /* Diyaloglar (seslendirilir) */
+  /* Diyaloglar: her cümlenin assets/ses altında kayıtlı ses dosyaları var (arac/ses/uret.py ile üretilir; sırayı değiştirme) */
   laf: {
-    musteriE: ['Çaycı, çay ver!', 'Evladım, bir çay ver.', 'Usta, bir demli at.', 'Koçum, çaylar nerede kaldı?', 'Bir tavşan kanı yap bakalım.', 'Çaycı, bize bak!'],
-    musteriK: ['Yavrum, bir çay verir misin?', 'Evladım, çay ver.', 'Çaycı, bir açık çay lütfen.', 'Oğlum, bizim çaylar nerede?'],
-    tesekkurE: ['Eline sağlık.', 'Eyvallah usta.', 'Sağ olasın evladım.', 'Oh, mis gibi olmuş.', 'Allah bereket versin.'],
-    tesekkurK: ['Eline sağlık yavrum.', 'Çok teşekkür ederim.', 'Ellerin dert görmesin.', 'Sağ ol evladım.'],
+    musteriE: ['Çaycı, çay ver!', 'Evladım, bir çay ver.', 'Usta, bir demli at.', 'Koçum, çaylar nerede kaldı?', 'Bir tavşan kanı yap bakalım.', 'Çaycı, bize bak!', 'Usta, bizim çayları unutma.', 'Yeğenim, bir çay kap gel.'],
+    musteriK: ['Yavrum, bir çay verir misin?', 'Evladım, çay ver.', 'Çaycı, bir açık çay lütfen.', 'Oğlum, bizim çaylar nerede?', 'Kuzum, bir çay getiriver.', 'Çaycı, bakar mısın?'],
+    tesekkurE: ['Eline sağlık.', 'Eyvallah usta.', 'Sağ olasın evladım.', 'Oh, mis gibi olmuş.', 'Allah bereket versin.', 'Hah, çay dediğin böyle olur.'],
+    tesekkurK: ['Eline sağlık yavrum.', 'Çok teşekkür ederim.', 'Ellerin dert görmesin.', 'Sağ ol evladım.', 'Ay, çok güzel olmuş.'],
     kizgin: ['Bu çay nerede kaldı?', 'Vazgeçtim, istemiyorum!', 'Çaycı, uyuyor musun?', 'Soğudu bu iş, kalsın.'],
     benE: ['Buyur abim.', 'Afiyet olsun abim.', 'Hemen geliyor abim.', 'Buyur ağabey, taze demledim.'],
     benK: ['Buyur ablam.', 'Afiyet olsun ablam.', 'Hemen geliyor ablam.', 'Buyur abla, taze demledim.'],
     cirakGit: ['Hemen götürüyorum usta!', 'Tamam usta, uçtum!', 'Geliyorum usta!', 'Emrin olur usta.'],
     cirakDon: ['Geldim usta!', 'Boşları topladım usta.', 'Verdim usta, selamı var.'],
-    dem: ['Çay demlendi!', 'Taze çay hazır.'],
     yanik: ['Usta, tost yanıyor!']
   },
 

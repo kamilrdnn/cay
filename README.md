@@ -13,7 +13,7 @@
 - **Personel**: iki çırak (eğitilebilir), bulaşıkçı, kalfa.
 - **Şubeler**: altı şube; her birine usta, çırak, bulaşıkçı ve ekipman.
 - **Günün olayı**: maç akşamı, cuma, pazar, yağmur, zabıta, elektrik kesintisi, toptancı zammı/kampanyası.
-- **Ses**: efektler ve telefonun Türkçe konuşma motoruyla diyaloglar.
+- **Ses**: kayıtlı diyalog dosyaları (dokuz ayrı konuşmacı), çarşı uğultusu, efektler.
 
 ## Yapı
 - `app/src/main/assets/` — oyunun tamamı (HTML + JS, canvas sahne)
@@ -30,3 +30,4 @@ Gerekli tek gizli anahtar: `KEYSTORE_BASE64` (Settings → Secrets and variables
 ## Kaynaklar
 - Karakter modelleri ve animasyonlar: Microsoft Rocketbox Avatar Library (MIT) — `app/src/main/assets/models/KAYNAK.txt`
 - 3B motor: three.js (MIT)
+- Diyalog sesleri: Piper `tr_TR-dfki-medium` sinirsel konuşma modeliyle üretildi, Praat ile farklı konuşmacılara dönüştürüldü (`arac/ses/uret.py`)

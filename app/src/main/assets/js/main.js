@@ -11,6 +11,8 @@ const OYUN = {
     'Veresiye defteri ve haftalık hesap günü',
     'İki çırak, bulaşıkçı, kalfa; şubeler ve şube personeli',
     'Çaydanlıktan çay kazanına ocak yükseltmeleri, tost makinesi, tabure',
+    'Gerçek ses dosyaları: dokuz ayrı konuşmacı, sağdan-soldan gelen sesler, çarşı uğultusu, yeni efektler',
+    'Gölgeler, daha net karakter dokuları, daha yakın kamera',
     'Yeni animasyonlar: demlikten bardağa çay doldurma, çırakta tepsi taşıma, ayaküstü ve esnafta çay içme',
     'Gerçekçi 3B insanlar: yürüme, koşma, oturma, çay içme, el sallama, telefona bakma, esneme',
     'Üç boyutlu çarşı: yürüyen, bekleyen, el sallayan karakterler',
@@ -68,6 +70,9 @@ const OYUN = {
     this.son = simdi;
     if (!this.arkada && D.s) {
       if (!UI.modalAcik) SIM.tik(dt);
+      /* çarşı uğultusu yalnızca oyun akarken duyulur */
+      var akiyor = !UI.modalAcik && !D.s.durak && !D.s.gunSonu;
+      if (akiyor !== this.ortamAcik) { this.ortamAcik = akiyor; SES.ortam(akiyor); }
       SAHNE.ciz(UI.modalAcik ? 0 : dt);
       this.tazeSayac += dt;
       if (this.tazeSayac >= 0.12) { this.tazeSayac = 0; UI.tazele(); }
@@ -111,8 +116,8 @@ window.oyunGeriTusu = function () {
   if (D.s) { D.kaydet(); UI.menu('ayar'); return true; }
   return false;
 };
-window.oyunDurdur = function () { OYUN.arkada = true; if (D.s) D.kaydet(); };
-window.oyunDevam = function () { OYUN.arkada = false; OYUN.son = performance.now(); };
+window.oyunDurdur = function () { OYUN.arkada = true; OYUN.ortamAcik = false; SES.ortam(false); if (SES.ac) { try { SES.ac.suspend(); } catch (e) {} } if (D.s) D.kaydet(); };
+window.oyunDevam = function () { OYUN.arkada = false; OYUN.son = performance.now(); if (SES.ac) { try { SES.ac.resume(); } catch (e) {} } };
 
 window.OYUN = OYUN;
 /* modül (üç boyutlu sahne) yüklendikten sonra başla; WebGL yoksa iki boyutlu sahne kalır */
