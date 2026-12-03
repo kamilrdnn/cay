@@ -1,0 +1,87 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head><body><script type="module">
+import * as T from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { TGALoader } from 'three/addons/loaders/TGALoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+function b64(buf) { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
+
+async function fbxYukle(url, dokuYolu) {
+  const m = new T.LoadingManager();
+  m.addHandler(/\.tga$/i, new TGALoader(m));
+  const bitti = new Promise(r => { m.onLoad = r; });
+  m.onError = () => {};
+  const y = new FBXLoader(m);
+  if (dokuYolu) y.setResourcePath(dokuYolu);
+  const o = await y.loadAsync(url);
+  await Promise.race([bitti, new Promise(r => setTimeout(r, 60000))]);
+  return o;
+}
+
+function kucult(doku, boyut, alfa) {
+  const im = doku.image; if (!im || !im.width) return null;
+  const c1 = document.createElement('canvas'); c1.width = im.width; c1.height = im.height;
+  const x1 = c1.getContext('2d');
+  if (im.data) { const d = x1.createImageData(im.width, im.height); d.data.set(im.data); x1.putImageData(d, 0, 0); } else x1.drawImage(im, 0, 0);
+  const c2 = document.createElement('canvas'); c2.width = boyut; c2.height = boyut;
+  const x2 = c2.getContext('2d'); x2.imageSmoothingQuality = 'high';
+  x2.drawImage(c1, 0, 0, boyut, boyut);
+  const t = new T.CanvasTexture(c2); t.colorSpace = T.SRGBColorSpace; t.flipY = doku.flipY; t.userData.mimeType = alfa ? 'image/png' : 'image/jpeg';
+  t.wrapS = doku.wrapS; t.wrapT = doku.wrapT;
+  return t;
+}
+
+window.avatar = async (url, dokuYolu, boyut) => {
+  const o = await fbxYukle(url, dokuYolu);
+  const bilgi = { mesh: [], kemik: 0 };
+  const onbellek = new Map();
+  o.traverse(n => {
+    if (n.isBone) bilgi.kemik++;
+    if (!n.isMesh) return;
+    const liste = Array.isArray(n.material) ? n.material : [n.material];
+    const yeni = liste.map(m => {
+      let map = null;
+      const alfa = !!(m.alphaMap || m.transparent || /opacity/i.test(m.name));
+      if (m.map) { if (!onbellek.has(m.map)) onbellek.set(m.map, kucult(m.map, alfa ? boyut / 2 : boyut, alfa)); map = onbellek.get(m.map); }
+      const s = new T.MeshStandardMaterial({ map: map, color: map ? 0xffffff : m.color, roughness: 1, metalness: 0 });
+      if (alfa) { s.alphaTest = 0.5; s.side = T.DoubleSide; }
+      s.name = m.name + '|' + (m.map && m.map.name ? m.map.name : '') + (m.alphaMap || m.transparent ? '|alfa' : '');
+      return s;
+    });
+    bilgi.mesh.push({ ad: n.name, ucgen: (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3, malz: yeni.map(m => m.name), deri: !!n.isSkinnedMesh });
+    n.material = Array.isArray(n.material) ? yeni : yeni[0];
+  });
+  const kutu = new T.Box3().setFromObject(o); bilgi.kutu = [kutu.min.toArray(), kutu.max.toArray()];
+  const glb = await new GLTFExporter().parseAsync(o, { binary: true, onlyVisible: false });
+  return { bilgi, veri: b64(glb) };
+};
+
+window.animasyonlar = async (liste) => {
+  let ana = null; const klipler = [], bilgi = [];
+  for (const [ad, url] of liste) {
+    const o = await fbxYukle(url, null);
+    const k = o.animations.sort((a, b) => b.duration - a.duration)[0];
+    if (!k || /idle_neutral_02|talk_relaxed|hold_bag/.test(ad)) { continue; }
+    /* uzun klipleri kısalt; yalnızca dönüş izleri + kök konumu kalsın; parmak ve ayak ucu izlerini at */
+    const SURE = { idle_neutral_01: 8, idle_waiting_01: 8, cell_phone_textmessage: 8, drink_drinking: 10, gestic_talk_neutral_01: 7, sit_chair_idle_neutral_01: 8, sit_chair_idle_waiting_01: 8 };
+    let kk = k;
+    if (SURE[ad] && k.duration > SURE[ad]) kk = T.AnimationUtils.subclip(k, ad, 0, Math.round(SURE[ad] * 30), 30);
+    kk.tracks = kk.tracks.filter(t => (t.name.endsWith('.quaternion') && !/Finger|Toe|Footsteps|Nub/i.test(t.name)) || t.name === 'Bip01.position');
+    kk.resetDuration();
+    /* yürüyüş/koşu yerinde olsun: kökteki ileri kaymayı çıkar */
+    const kok = kk.tracks.find(t => t.name === 'Bip01.position');
+    if (kok) { const n = kok.times.length, dz = kok.values[(n - 1) * 3 + 2] - kok.values[2], dx = kok.values[(n - 1) * 3] - kok.values[0];
+      if (Math.abs(dz) > 20 || Math.abs(dx) > 20) for (let i = 0; i < n; i++) { const o = kok.times[i] / kok.times[n - 1]; kok.values[i * 3 + 2] -= dz * o; kok.values[i * 3] -= dx * o; } }
+    kk.name = ad;
+    const kp = kk.tracks.find(t => t.name === 'Bip01.position');
+    bilgi.push(ad + ': ' + kk.duration.toFixed(2) + ' sn, ' + kk.tracks.length + ' iz · kök ilk/son: ' + (kp ? Array.from(kp.values.slice(0, 3)).map(v => v.toFixed(1)) + ' / ' + Array.from(kp.values.slice(-3)).map(v => v.toFixed(1)) : 'yok'));
+    klipler.push(kk);
+    if (!ana) { ana = o; const sil = []; o.traverse(n => { if (n.isMesh) sil.push(n); }); sil.forEach(n => n.parent.remove(n)); }
+  }
+  const glb = await new GLTFExporter().parseAsync(ana, { binary: true, animations: klipler, onlyVisible: false });
+  return { bilgi, veri: b64(glb) };
+};
+window.hazir = true;
+</script></body></html>

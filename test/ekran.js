@@ -60,7 +60,7 @@ const bekle = ms => new Promise(r => setTimeout(r, ms));
     st.cirak[0].mesgul = 6; st.cirak[0].toplam = 14; st.cirak[0].hedef = 'terzi';
     UI.tazele();
   });
-  await bekle(3500);
+  await bekle(9000);
   await cek('3-oyun');
   for (const sk of ['toptanci', 'dukkan', 'personel', 'sube', 'defter', 'ayar']) {
     await s.evaluate(k => { if (k === 'sube') { SIM.subeAc('pasaj'); SIM.subeIse('pasaj', 'usta', 1); SIM.subeIse('pasaj', 'cirak', 1); } UI.menu(k); }, sk);

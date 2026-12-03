@@ -28,5 +28,5 @@ Releases'a yükler ve `update.json` dosyasını yazar. Oyun açılışta bu dosy
 Gerekli tek gizli anahtar: `KEYSTORE_BASE64` (Settings → Secrets and variables → Actions).
 
 ## Kaynaklar
-- Karakter modelleri ve animasyonlar: Quaternius, *Ultimate Animated Character Pack* (CC0) — `app/src/main/assets/models/KAYNAK.txt`
+- Karakter modelleri ve animasyonlar: Microsoft Rocketbox Avatar Library (MIT) — `app/src/main/assets/models/KAYNAK.txt`
 - 3B motor: three.js (MIT)

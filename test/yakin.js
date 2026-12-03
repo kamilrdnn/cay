@@ -31,7 +31,7 @@ const bekle = ms => new Promise(r => setTimeout(r, ms));
     document.getElementById('oyun').style.display = 'none';
     if (kod) eval(kod);
   }, process.env.KOD || '');
-  await bekle(4500);
+  await bekle(Number(process.env.BEKLE || 4500));
   const kam = (process.env.KAM || '0,1.9,5.2,0,1.2,1.5').split(',').map(Number);
   await s.evaluate(k => { SAHNE.kamera.position.set(k[0], k[1], k[2]); SAHNE.kamera.lookAt(k[3], k[4], k[5]); SAHNE.boyutla = function () {}; }, kam);
   await bekle(700);
