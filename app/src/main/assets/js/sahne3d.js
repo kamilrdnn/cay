@@ -1,5 +1,8 @@
 /* Çay Ocağı — üç boyutlu çarşı sahnesi (three.js). WebGL açılmazsa sahne.js içindeki iki boyutlu sahne kalır. */
-import * as T from './three.module.min.js';
+import * as T from 'three';
+import { GLTFLoader } from './jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from './jsm/utils/SkeletonUtils.js';
+import { MeshoptDecoder } from './jsm/libs/meshopt_decoder.module.js';
 
 const TEN = [0xf1c9a5, 0xe0ac7e, 0xc98d5e, 0xf5d5b8, 0xd9a273];
 const SAC = [0x2b1d14, 0x4a3323, 0x8a8a8a, 0xd9d9d9, 0x1a1a1a, 0x6b4a2b, 0x9a5a2a];
@@ -30,6 +33,98 @@ function parca(geo, renk, x, y, z, ebeveyn) {
   return m;
 }
 
+/* ---------- hazır 3B karakter modelleri (Quaternius, CC0) ---------- */
+const MOD = { hazir: false, sahne: {}, klip: {}, boy: {} };
+const ERKEK = ['Casual_Male', 'Casual2_Male', 'Casual3_Male', 'Casual_Bald', 'Suit_Male', 'OldClassy_Male', 'Worker_Male'];
+const KADIN = ['Casual_Female', 'Casual2_Female', 'Casual3_Female', 'Suit_Female', 'OldClassy_Female', 'Worker_Female'];
+const OZEL = ['Chef_Male', 'Chef_Female', 'Doctor_Male_Old', 'Doctor_Female_Young'];
+const ESNAF_MODEL = { berber: 'Doctor_Male_Old', kuyumcu: 'Suit_Male', terzi: 'OldClassy_Female', firin: 'Chef_Male', emlakci: 'Suit_Male', ayakkabi: 'Worker_Male',
+  kirtasiye: 'Casual2_Female', eczane: 'Doctor_Female_Young', manav: 'Casual3_Male', nalbur: 'Worker_Male', tuhafiye: 'Casual_Female', avukat: 'OldClassy_Male' };
+const GOMLEK = [0x3b6ea5, 0xb3394a, 0x2f7d57, 0xc58a2a, 0x5b4b8a, 0xe8e2d4, 0x2a8fb5, 0xa34d7a, 0xd96b3a, 0x6a8f3a, 0x8a3b3b, 0xdfc27a];
+const PANTOLON = [0x2c2c34, 0x3a4a66, 0x5a4a3a, 0x22252b, 0x4a5560, 0x6b5b45, 0x2f3b52];
+const SACR = [0x2b1d14, 0x4a3323, 0x1a1a1a, 0x6b4a2b, 0x9a5a2a, 0x8a8a8a, 0xcfcfcf];
+
+async function modelleriYukle() {
+  const y = new GLTFLoader(); y.setMeshoptDecoder(MeshoptDecoder);
+  const al = ad => new Promise((tamam, hata) => y.load('models/' + ad + '.glb', tamam, undefined, hata));
+  const an = await al('animasyon');
+  an.animations.forEach(c => { MOD.klip[c.name] = c; });
+  await Promise.all(ERKEK.concat(KADIN, OZEL).map(async ad => {
+    const g = await al(ad);
+    MOD.sahne[ad] = g.scene;
+    g.scene.updateMatrixWorld(true);
+    const kutu = new T.Box3().setFromObject(g.scene);
+    MOD.boy[ad] = Math.max(0.01, kutu.max.y - kutu.min.y);
+  }));
+  MOD.hazir = true;
+}
+
+function modelInsan(o) {
+  const kadin = o.kadin !== undefined ? o.kadin : Math.random() < 0.4;
+  const ad = o.model && MOD.sahne[o.model] ? o.model : rs(kadin ? KADIN : ERKEK);
+  const kok = SkeletonUtils.clone(MOD.sahne[ad]);
+  const renk = { Skin: o.ten || rs(TEN), Hair: o.sac || rs(SACR), Face: 0x1c1410 };
+  if (!o.kiyafetKalsin) { renk.Shirt = o.ust || rs(GOMLEK); renk.Pants = o.alt || rs(PANTOLON); renk.Vest = rs([0xe8a020, 0x4a5560, 0x2f7d57]); }
+  kok.traverse(m => {
+    if (!m.isMesh) return;
+    m.frustumCulled = false;
+    const eski = m.material, r = renk[eski.name];
+    if (eski.name === 'Hat' && !o.sapka) { m.visible = false; return; }
+    const yeni = new T.MeshLambertMaterial({ color: r !== undefined ? r : eski.color.clone() });
+    yeni.name = eski.name; m.material = yeni;
+  });
+  const g = new T.Group(), ic = new T.Group();
+  g.add(ic); ic.add(kok);
+  ic.scale.setScalar(1.74 / MOD.boy[ad] * (o.boy || rr(0.95, 1.05)) * (kadin ? 0.96 : 1));
+  const k = { model: true, g: g, ic: ic, kok: kok, mixer: new T.AnimationMixer(kok), akt: {}, simdi: null, simdiA: null,
+    bas: kok.getObjectByName('Head'), kolR: kok.getObjectByName('UpperArmR'), dirR: kok.getObjectByName('LowerArmR'), elR: kok.getObjectByName('FistR'),
+    faz: Math.random() * 6, mod: 'dur', konus: 0, bos: 'sallan', bosKalan: 0 };
+  const golge = new T.Mesh(G.golge, golgeM); golge.rotation.x = -Math.PI / 2; golge.position.y = 0.012; g.add(golge); k.golge = golge;
+  const t = new T.Group(); t.position.set(0, 1.02, 0.42); g.add(t);
+  parca(G.tepsi, 0xc9ccd1, 0, 0, 0, t).scale.setScalar(1.25); parca(G.bardak, 0x9c2f14, -0.1, 0.06, 0, t); parca(G.bardak, 0x9c2f14, 0.1, 0.06, 0.03, t); parca(G.bardak, 0xd98a3a, 0, 0.06, -0.1, t);
+  t.visible = false; k.tepsi = t;
+  const b = parca(G.bardak, 0x9c2f14, 0, 0, 0, g); b.scale.setScalar(1.3); b.visible = false; k.bardak = b;
+  return k;
+}
+
+const _v = new T.Vector3();
+function modelCanlandir(k, dt, t) {
+  let ad, tek = false;
+  if (k.mod === 'yuru') ad = k.tepsi.visible ? 'Walk_Carry' : 'Walk';
+  else if (k.mod === 'kos') ad = k.tepsi.visible ? 'Run_Carry' : 'Run';
+  else if (k.mod === 'otur') { ad = 'SitDown'; tek = true; }
+  else ad = k.alt === 'el' ? 'Victory' : 'Idle';
+  if (k.simdi !== ad && MOD.klip[ad]) {
+    const a = k.akt[ad] || (k.akt[ad] = k.mixer.clipAction(MOD.klip[ad]));
+    a.reset(); a.setLoop(tek ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = tek;
+    a.timeScale = ad === 'Idle' ? rr(0.8, 1.2) : 1;
+    a.fadeIn(0.25).play();
+    if (k.simdiA && k.simdiA !== a) k.simdiA.fadeOut(0.25);
+    k.simdiA = a; k.simdi = ad;
+  }
+  k.mixer.update(dt);
+  /* modelin oturuşu yere göre; tabure yüksekliğine kaldır */
+  k.ic.position.y += ((k.mod === 'otur' ? 0.5 : 0) - k.ic.position.y) * Math.min(1, dt * 6);
+  /* animasyonun üstüne küçük canlılık: etrafa bakma, konuşurken baş sallama, otururken el kaldırma, çay içme */
+  if (k.bas) {
+    if (k.mod === 'dur' || k.mod === 'otur') k.bas.rotation.y += Math.sin(t * 0.8 + k.faz) * (k.alt === 'iciyor' ? 0.15 : 0.45);
+    if (k.konus > 0) { k.konus -= dt; k.bas.rotation.x += Math.sin(t * 13) * 0.07; }
+  }
+  if (k.mod === 'otur' && k.kolR && k.dirR) {
+    if (k.alt === 'el') { k.kolR.rotation.z += KOL.elZ; k.kolR.rotation.x += KOL.elX; k.dirR.rotation.z += Math.sin(t * 10 + k.faz) * 0.45; }
+    else if (k.alt === 'iciyor') { const ic = (t * 0.42 + k.faz) % 1 < 0.35; k.kolR.rotation.x += KOL.icX * (ic ? 1 : 0.55); k.dirR.rotation.x += KOL.icD * (ic ? 1 : 0.6); k.dirR.rotation.z += KOL.icZ * (ic ? 1 : 0.6); }
+  }
+  if (k.bardak.visible && k.elR) { k.g.updateMatrixWorld(true); k.elR.getWorldPosition(_v); k.g.worldToLocal(_v); k.bardak.position.copy(_v); k.bardak.position.y += 0.05; }
+  if (k.yon !== undefined) {
+    let fark = k.yon - k.g.rotation.y;
+    while (fark > Math.PI) fark -= Math.PI * 2;
+    while (fark < -Math.PI) fark += Math.PI * 2;
+    k.g.rotation.y += fark * Math.min(1, dt * 7);
+  }
+}
+/* otururken kol hareketlerinin eksen ayarları */
+const KOL = { elZ: 0, elX: 0, icX: 0, icD: 0, icZ: 0 };
+
 /* İnsan modeli: dirsek ve diz eklemli kol/bacak, yüz (göz, kaş, ağız, kulak), giysi ayrıntıları. Ön yüz +z. */
 const GK = {
   govde: new T.CylinderGeometry(0.2, 0.165, 0.46, 14), omuz: new T.SphereGeometry(0.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -44,6 +139,7 @@ const GK = {
 
 function insan(o) {
   o = o || {};
+  if (MOD.hazir) return modelInsan(o);
   const kadin = o.kadin !== undefined ? o.kadin : Math.random() < 0.4;
   const ten = o.ten || rs(TEN), ust = o.ust || rs(UST), alt = o.alt || rs(ALT), sac = o.sac || rs(SAC);
   const etekli = kadin && !o.pantolon;
@@ -116,6 +212,7 @@ const BOS = ['sallan', 'bak', 'telefon', 'kasin', 'esne', 'kol', 'saat', 'sallan
 
 /* Eklem hedeflerini moda göre belirler, sonra yumuşakça yaklaşır. Nefes, göz kırpma ve konuşma her modda sürer. */
 function canlandir(k, dt, t) {
+  if (k.model) return modelCanlandir(k, dt, t);
   const h = { kSx: 0, kSz: 0.1, kRx: 0, kRz: -0.1, dS: -0.15, dR: -0.15, bSx: 0, bRx: 0, zS: 0, zR: 0, basY: 0, basX: 0, basZ: 0, icY: 0, icX: 0, icZ: 0 };
   if (k.mod === 'yuru' || k.mod === 'kos') {
     const kos = k.mod === 'kos', hiz = kos ? 12.5 : 8, ac = kos ? 0.85 : 0.5;
@@ -256,6 +353,17 @@ const S3 = {
     for (let i = 0; i < 8; i++) this.yayaEkle(true);
     document.getElementById('tuval').style.display = 'none';
     tuval.style.display = 'block';
+    modelleriYukle().then(() => this.karakterleriYenile()).catch(() => { /* modeller açılmazsa kodla çizilen karakterler kalır */ });
+  },
+
+  karakterleriYenile: function () {
+    const sil = k => { if (k && k.g) this.sahne.remove(k.g); };
+    this.yayalar.forEach(sil); this.yayalar = [];
+    Object.values(this.musteri).forEach(sil); this.musteri = {};
+    Object.values(this.esnafK).forEach(sil); this.esnafK = {};
+    this.cirakK.forEach(sil); this.cirakK = [];
+    sil(this.ben); this.ben = null;
+    for (let i = 0; i < 8; i++) this.yayaEkle(true);
   },
 
   boyutla: function () {
@@ -472,7 +580,7 @@ const S3 = {
       let k = this.esnafK[e.id];
       if (bekleyen[e.id]) {
         if (!k) {
-          k = insan({ kadin: e.c === 'k', ust: e.renk, onluk: true, ten: TEN[i % 5], sac: SAC[i % 7], biyik: e.c === 'e' && i % 2 === 0, boy: 1.02 });
+          k = insan({ kadin: e.c === 'k', model: ESNAF_MODEL[e.id], kiyafetKalsin: /Doctor|Chef|Suit|OldClassy/.test(ESNAF_MODEL[e.id] || ''), ust: e.renk, onluk: true, ten: TEN[i % 5], sac: SAC[i % 7], biyik: e.c === 'e' && i % 2 === 0, boy: 1.02 });
           this.esnafK[e.id] = k; this.sahne.add(k.g);
         }
         k.g.visible = true; k.g.position.set(this.kapiX(e.id), 0.14, this.ZC + 0.55); k.yon = 0; k.mod = 'dur'; k.alt = 'el';
@@ -484,7 +592,7 @@ const S3 = {
   ciraklar_: function (dt, hiz) {
     const s = D.s;
     while (this.cirakK.length < s.cirak.length) {
-      const i = this.cirakK.length, k = insan({ kadin: false, ust: i ? 0x2f7d57 : 0xc0392b, alt: 0x2c3a55, sac: 0x2b1d14, ten: TEN[i], tepsi: true, boy: 0.9 });
+      const i = this.cirakK.length, k = insan({ kadin: false, model: i ? 'Casual3_Male' : 'Casual2_Male', ust: i ? 0x2f7d57 : 0xc0392b, alt: 0x2c3a55, sac: 0x2b1d14, ten: TEN[i], tepsi: true, boy: 0.86 });
       this.sahne.add(k.g); this.cirakK.push(k);
     }
     while (this.cirakK.length > s.cirak.length) this.sahne.remove(this.cirakK.pop().g);
@@ -503,7 +611,7 @@ const S3 = {
     });
     /* çırak yokken tepsiyi usta götürür */
     if (s.benMesgul > 0) {
-      if (!this.ben) { this.ben = insan({ kadin: false, ust: 0xffffff, alt: 0x2c2c34, onluk: true, tepsi: true, biyik: true, sac: 0x1a1a1a }); this.sahne.add(this.ben.g); }
+      if (!this.ben) { this.ben = insan({ kadin: false, model: 'Chef_Male', kiyafetKalsin: true, ust: 0xffffff, alt: 0x2c2c34, onluk: true, tepsi: true, biyik: true, sac: 0x1a1a1a }); this.sahne.add(this.ben.g); }
       const il = 1 - s.benMesgul / (s.benToplam || 1), git = il < 0.5, o = git ? il * 2 : (1 - il) * 2, k = this.ben;
       k.g.visible = true; k.g.position.set(0.4 + o * 1.5, 0, 1.2 + (this.ZC + 1 - 1.2) * o);
       k.yon = git ? Math.PI : 0; k.mod = 'kos'; k.tepsi.visible = git;

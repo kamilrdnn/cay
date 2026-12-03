@@ -11,6 +11,7 @@ const OYUN = {
     'Veresiye defteri ve haftalık hesap günü',
     'İki çırak, bulaşıkçı, kalfa; şubeler ve şube personeli',
     'Çaydanlıktan çay kazanına ocak yükseltmeleri, tost makinesi, tabure',
+    'Yeni 3B karakterler: hazır modeller, yürüme / koşma / oturma / tepsi taşıma animasyonları',
     'Üç boyutlu çarşı: yürüyen, bekleyen, el sallayan karakterler',
     'Siparişler üstte tek sırada, geliş sırasıyla (en çok 5)',
     'Sıcak su sınırsız; kalan dem cam demlikten görünür',

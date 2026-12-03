@@ -1,0 +1,4 @@
+Karakter modelleri ve animasyonlar: Quaternius — Ultimate Animated Character Pack
+https://quaternius.com/packs/ultimatedanimatedcharacter.html
+Lisans: CC0 1.0 (kamu malı)
+glTF dosyaları GLB'ye çevrilip sadeleştirildi ve meshopt ile sıkıştırıldı; animasyonlar animasyon.glb içinde.
