@@ -19,6 +19,7 @@ const bekle = ms => new Promise(r => setTimeout(r, ms));
   s.on('pageerror', e => console.log('HATA', e.message));
   s.on('console', m => { if (m.type() === 'error') console.log('KONSOL', m.text()); });
   await s.setViewport({ width: 873, height: 393, deviceScaleFactor: 2 });
+  await s.evaluateOnNewDocument(t => { window.TASI_AN = t; }, Number(process.env.TASI || 3));
   await s.goto('http://127.0.0.1:' + sun.address().port + '/', { waitUntil: 'load' });
   await bekle(2500);
   await s.evaluate((kod) => {

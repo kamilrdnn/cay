@@ -212,7 +212,7 @@ const SIM = {
     this.puanEkle(sp.kalem.length * 4 + (sp.gizli ? 4 : 0));
 
     if (bardak) s.donus.push({ kalan: donusSure, n: bardak });
-    if (sp.tip === 'tabure') { sp.durum = 'iciyor'; sp.kalan = donusSure; }
+    if (sp.tip === 'tabure' || (sp.tip === 'yolcu' && bardak)) { sp.durum = 'iciyor'; sp.kalan = donusSure; }
     else s.siparis.splice(s.siparis.indexOf(sp), 1);
 
     D.yay('teslim', { sp: sp, tutar: tutar, bahsis: bahsis, c: sp.c });

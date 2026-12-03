@@ -379,7 +379,7 @@ const UI = {
       if (sp.tip === 'tabure') return [SAHNE.tabureX(sp.koltuk), 0.4];
       return [0.75, 0.44];
     };
-    if (ad === 'dem' || ad === 'su' || ad === 'toz' || ad === 'yika') SES.cal(ad);
+    if (ad === 'dem' || ad === 'su' || ad === 'toz' || ad === 'yika') { SES.cal(ad); if (ad !== 'yika' && SAHNE.dok) SAHNE.dok(ad); }
     else if (ad === 'demle') SES.cal('toz');
     else if (ad === 'demHazir') { SES.cal('zil'); UI.bildir('Çay demlendi', 'Demlik doldu, tavşan kanı.', 'iyi'); }
     else if (ad === 'tostHazir') SES.cal('zil');
@@ -400,7 +400,8 @@ const UI = {
       if (v.sp.tip !== 'esnaf') {
         SES.konus([{ m: ben, kim: 'ben' }, { m: tes, kim: v.c }]);
         setTimeout(function () { if (SAHNE.konustur) SAHNE.konustur(v.sp, 1.6); }, 1500);
-      } else if (v.sp.gizli && s.toplam.servis < 400) UI.bildir('Müdavimini bildin', 'Her zamankini götürdün: bahşiş arttı.', 'iyi');
+      } else if (SAHNE.esnafIc) { var es = SIM.esnafBul(v.sp.esnaf); SAHNE.esnafIc(es.id, es.uzak * 0.9, 14); }
+      if (v.sp.gizli && s.toplam.servis < 400) UI.bildir('Müdavimini bildin', 'Her zamankini götürdün: bahşiş arttı.', 'iyi');
     }
     else if (ad === 'cirakGit') { SES.konus([{ m: sec(L.cirakGit), kim: 'cirak' }]); if (SAHNE.cirakKonustur) SAHNE.cirakKonustur(1.6); }
     else if (ad === 'cirakDon') { if (Math.random() < 0.5) { SES.konus([{ m: sec(L.cirakDon), kim: 'cirak' }]); } }

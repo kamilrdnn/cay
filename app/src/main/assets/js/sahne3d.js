@@ -43,7 +43,8 @@ const ESNAF_MODEL = { berber: 'Business_Male_06', kuyumcu: 'Business_Male_02', t
 const UST_KEMIK = /Spine|Neck|Head|Clavicle|UpperArm|Forearm|Hand/;
 const BOS_KLIP = ['idle_neutral_01', 'idle_look_around_01', 'idle_waiting_01', 'idle_neutral_01', 'idle_scratch_head_01', 'idle_yawn_01', 'cell_phone_textmessage', 'idle_look_around_01'];
 const OTUR_KLIP = ['sit_chair_idle_neutral_01', 'sit_chair_idle_look_around', 'sit_chair_idle_waiting_01'];
-const DONGU = { walk_neutral_01: 1, walk_stroll_01: 1, run_neutral_01: 1 };
+const DONGU = { walk_neutral_01: 1, walk_stroll_01: 1, run_neutral_01: 1, kos_tasi: 1, yuru_tasi: 1 };
+const TASI_AN = (typeof window !== 'undefined' && window.TASI_AN) || 1.0;
 
 async function modelleriYukle() {
   const y = new GLTFLoader(); y.setMeshoptDecoder(MeshoptDecoder);
@@ -56,6 +57,17 @@ async function modelleriYukle() {
     parca('sit_chair_idle_neutral_01', 'otur_alt', false);
     parca('drink_drinking', 'ic_ust', true);
     parca('wave_02', 'el_ust', true);
+    /* tepsi taşıma: sağ kol, çay içme klibindeki "bardağı göğüs hizasında tutma" anından sabitlenir */
+    const SAG = /_R_(Clavicle|UpperArm|Forearm|Hand)/;
+    const tut = K.drink_drinking.clone(); tut.name = 'tasi_kol';
+    tut.tracks = tut.tracks.filter(t => SAG.test(t.name)).map(t => {
+      const n = t.getValueSize(); let i = 0;
+      while (i < t.times.length - 1 && t.times[i] < TASI_AN) i++;
+      const v = Array.from(t.values.slice(i * n, i * n + n));
+      return new t.constructor(t.name, [0, 1], v.concat(v));
+    });
+    tut.resetDuration(); K.tasi_kol = tut;
+    ['run_neutral_01', 'walk_neutral_01'].forEach((kaynak, j) => { const k = K[kaynak].clone(); k.name = j ? 'yuru_tasi' : 'kos_tasi'; k.tracks = k.tracks.filter(t => !SAG.test(t.name)); K[k.name] = k; });
   }
   await Promise.all(ERKEK.concat(KADIN, OZEL).map(async ad => {
     const g = await al(ad);
@@ -109,8 +121,9 @@ function oynat(k, adlar, hiz) {
 
 const _v = new T.Vector3();
 function modelCanlandir(k, dt, t) {
-  if (k.mod === 'yuru') oynat(k, [k.yuruAd], k.animHiz || 1);
-  else if (k.mod === 'kos') oynat(k, ['run_neutral_01'], 1.1);
+  const tepsili = k.tepsi.visible;
+  if (k.mod === 'yuru') oynat(k, tepsili ? ['yuru_tasi', 'tasi_kol'] : [k.yuruAd], k.animHiz || 1);
+  else if (k.mod === 'kos') oynat(k, tepsili ? ['kos_tasi', 'tasi_kol'] : ['run_neutral_01'], 1.1);
   else if (k.mod === 'otur') {
     if (k.alt === 'iciyor') oynat(k, ['otur_alt', 'ic_ust']);
     else if (k.alt === 'el') oynat(k, ['otur_alt', 'el_ust']);
@@ -124,11 +137,18 @@ function modelCanlandir(k, dt, t) {
     if (k.bosKalan <= 0) { k.bosAd = rs(BOS_KLIP); k.bosKalan = rr(4, 9); }
     oynat(k, [k.bosAd]);
   }
+  /* yeni gelen karakter oyun duraklatılmışken de T duruşunda kalmasın */
+  if (!k.isindi) { k.mixer.update(0.35); k.isindi = true; }
   k.mixer.update(dt);
   if (k.konus > 0) k.konus -= dt;
   /* oturuş sandalye yüksekliğinde; tabure biraz daha yüksek */
   k.ic.position.y += ((k.mod === 'otur' ? 0.3 : 0) - k.ic.position.y) * Math.min(1, dt * 6);
-  if (k.bardak.visible && k.elR) { k.g.updateMatrixWorld(true); k.elR.getWorldPosition(_v); k.g.worldToLocal(_v); k.bardak.position.copy(_v); }
+  if ((k.bardak.visible || k.tepsi.visible) && k.elR) {
+    k.g.updateMatrixWorld(true); k.elR.getWorldPosition(_v); k.g.worldToLocal(_v);
+    if (k.bardak.visible) k.bardak.position.copy(_v);
+    /* tepsi elin üstünde, yere paralel durur */
+    if (k.tepsi.visible) k.tepsi.position.set(_v.x, _v.y + 0.07, _v.z + 0.04);
+  }
   if (k.yon !== undefined) {
     let fark = k.yon - k.g.rotation.y;
     while (fark > Math.PI) fark -= Math.PI * 2;
@@ -346,7 +366,7 @@ function cepheDoku(e, sira) {
 
 const S3 = {
   uc: true, W: 0, H: 0, t: 0, r: null, sahne: null, kamera: null,
-  yayalar: [], musteri: {}, esnafK: {}, cirakK: [], ben: null, cepheler: null, cepheSayi: -1, tabureler: [], tabureSayi: -1,
+  yayalar: [], musteri: {}, esnafK: {}, esnafIcen: {}, cirakK: [], ben: null, cepheler: null, cepheSayi: -1, tabureler: [], tabureSayi: -1,
   GEN: 28, ZC: -9, TZ: 1.75,
 
   kur: function () {
@@ -445,15 +465,28 @@ const S3 = {
     parca(new T.CylinderGeometry(0.3, 0.34, 0.06, 20), 0x8d96a1, 0, 0.74, 0, o);
     parca(new T.TorusGeometry(0.2, 0.032, 6, 14, Math.PI), 0x222222, -0.37, 0.48, 0, o).rotation.z = Math.PI / 2;
     parca(new T.CylinderGeometry(0.03, 0.065, 0.42, 8), 0xaeb7c2, 0.45, 0.52, 0, o).rotation.z = -1.0;
+    /* üst demlik ayrı grupta: çay doldururken kalkıp bardağa eğilir */
+    const dg = new T.Group(); o.add(dg); this.demlikG = dg;
     const cam = new T.Mesh(new T.CylinderGeometry(0.25, 0.27, 0.46, 20, 1, true), new T.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, side: T.DoubleSide, depthWrite: false }));
-    cam.position.set(0, 1.01, 0); cam.renderOrder = 3; o.add(cam);
+    cam.position.set(0, 1.01, 0); cam.renderOrder = 3; dg.add(cam);
     this.demSivi = new T.Mesh(new T.CylinderGeometry(0.235, 0.255, 0.44, 20), new T.MeshLambertMaterial({ color: 0x8e1f0c }));
-    this.demSivi.position.set(0, 0.79, 0); o.add(this.demSivi);
-    parca(new T.CylinderGeometry(0.27, 0.27, 0.035, 20), 0xe07b2a, 0, 0.775, 0, o);
-    parca(new T.CylinderGeometry(0.2, 0.27, 0.07, 20), 0xe07b2a, 0, 1.27, 0, o);
-    parca(new T.SphereGeometry(0.05, 8, 8), 0x2a2a2a, 0, 1.34, 0, o);
-    parca(new T.TorusGeometry(0.15, 0.026, 6, 14, Math.PI), 0x222222, -0.27, 1.02, 0, o).rotation.z = Math.PI / 2;
-    parca(new T.CylinderGeometry(0.022, 0.045, 0.3, 8), 0xe07b2a, 0.33, 1.06, 0, o).rotation.z = -1.0;
+    this.demSivi.position.set(0, 0.79, 0); dg.add(this.demSivi);
+    parca(new T.CylinderGeometry(0.27, 0.27, 0.035, 20), 0xe07b2a, 0, 0.775, 0, dg);
+    parca(new T.CylinderGeometry(0.2, 0.27, 0.07, 20), 0xe07b2a, 0, 1.27, 0, dg);
+    parca(new T.SphereGeometry(0.05, 8, 8), 0x2a2a2a, 0, 1.34, 0, dg);
+    parca(new T.TorusGeometry(0.15, 0.026, 6, 14, Math.PI), 0x222222, -0.27, 1.02, 0, dg).rotation.z = Math.PI / 2;
+    parca(new T.CylinderGeometry(0.022, 0.045, 0.3, 8), 0xe07b2a, 0.33, 1.06, 0, dg).rotation.z = -1.0;
+    /* tezgâhta doldurulan ince belli bardak, tabağı ve akan çay/su */
+    const bg = new T.Group(); bg.position.set(0.95, 0, 0.12); o.add(bg); this.dolanBardak = bg;
+    parca(new T.CylinderGeometry(0.13, 0.13, 0.015, 16), 0xfdf6e9, 0, 0.008, 0, bg);
+    parca(new T.CylinderGeometry(0.1, 0.1, 0.012, 16), 0xc62828, 0, 0.014, 0, bg);
+    const bcam = new T.Mesh(new T.LatheGeometry([[0.045, 0], [0.058, 0.03], [0.04, 0.1], [0.05, 0.16], [0.062, 0.2]].map(p => new T.Vector2(p[0], p[1])), 16), new T.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.38, side: T.DoubleSide, depthWrite: false }));
+    bcam.position.y = 0.02; bcam.renderOrder = 4; bg.add(bcam);
+    this.bardakSivi = new T.Mesh(new T.CylinderGeometry(0.043, 0.04, 0.17, 12), new T.MeshLambertMaterial({ color: 0x9c2f14 }));
+    this.bardakSivi.position.y = 0.105; bg.add(this.bardakSivi);
+    this.akis = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 1, 6), new T.MeshLambertMaterial({ color: 0x8e1f0c }));
+    this.akis.visible = false; o.add(this.akis);
+    this.dokme = null; this.bardakDolu = 0;
     this.buhar = [0, 1, 2].map(i => { const b = new T.Mesh(new T.SphereGeometry(0.07, 8, 8), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })); o.add(b); b.userData.f = i / 3; return b; });
     /* tost makinesi */
     const tm = new T.Group(); tm.position.set(2.75, 1.05, 3.3); tm.scale.setScalar(0.75); s.add(tm);
@@ -569,6 +602,7 @@ const S3 = {
         k.g.position.x = hx; k.g.position.z = hz; k.yon = 0;
         k.mod = sp.tip === 'tabure' ? 'otur' : 'dur';
         k.alt = sp.durum === 'iciyor' ? 'iciyor' : (sp.kalan / sp.sure < 0.45 || Math.sin(this.t * 0.7 + sp.id) > 0.3 ? 'el' : (sp.tip === 'tabure' ? 'bekle' : null));
+        if (!k.model && sp.tip !== 'tabure' && k.alt === 'iciyor') k.alt = 'iciyor';
         k.bardak.visible = sp.durum === 'iciyor';
         if (sp.tip === 'tabure' && sp.durum === 'bekle' && this.tabureler[sp.koltuk]) this.tabureler[sp.koltuk].userData.et.visible = true;
       }
@@ -590,12 +624,14 @@ const S3 = {
     s.siparis.forEach(sp => { if (sp.esnaf && sp.durum === 'bekle') bekleyen[sp.esnaf] = sp; });
     VERI.esnaf.forEach((e, i) => {
       let k = this.esnafK[e.id];
-      if (bekleyen[e.id]) {
+      const ic = this.esnafIcen[e.id], iciyor = ic && this.t >= ic[0] && this.t < ic[1];
+      if (ic && this.t >= ic[1]) delete this.esnafIcen[e.id];
+      if (bekleyen[e.id] || iciyor) {
         if (!k) {
           k = insan({ kadin: e.c === 'k', model: ESNAF_MODEL[e.id], ust: e.renk, onluk: true, ten: TEN[i % 5], sac: SAC[i % 7], biyik: e.c === 'e' && i % 2 === 0, boy: 1.02 });
           this.esnafK[e.id] = k; this.sahne.add(k.g);
         }
-        k.g.visible = true; k.g.position.set(this.kapiX(e.id), 0.14, this.ZC + 0.55); k.yon = 0; k.mod = 'dur'; k.alt = 'el';
+        k.g.visible = true; k.g.position.set(this.kapiX(e.id), 0.14, this.ZC + 0.55); k.yon = 0; k.mod = 'dur'; k.alt = bekleyen[e.id] ? 'el' : 'iciyor'; k.bardak.visible = !bekleyen[e.id];
         canlandir(k, dt * hiz, this.t);
       } else if (k) k.g.visible = false;
     });
@@ -615,7 +651,7 @@ const S3 = {
         const hx = this.kapiX(c.hedef), hz = this.ZC + 0.9;
         k.g.position.set(evX + (hx - evX) * o, o > 0.82 ? 0.14 : 0, evZ + (hz - evZ) * o);
         k.yon = Math.atan2((hx - evX) * (git ? 1 : -1), (hz - evZ) * (git ? 1 : -1));
-        k.mod = 'kos'; k.tepsi.visible = git;
+        k.mod = 'kos'; k.tepsi.visible = true;
       } else {
         k.g.position.set(evX, 0, evZ); k.mod = 'dur'; k.alt = null; k.yon = 0.4 - i * 0.8; k.tepsi.visible = false;
       }
@@ -657,6 +693,7 @@ const S3 = {
     this.ocakG.scale.setScalar(0.92 + s.ocak * 0.045);
     this.kazan.material = M(s.ocak >= 3 ? 0xc9a227 : 0xaeb7c2);
     this.alev.scale.setScalar(1 + Math.sin(this.t * 14) * 0.12);
+    this.dokmeCiz(dt);
     this.buhar.forEach(b => {
       const f = (this.t * 0.5 + b.userData.f) % 1;
       b.visible = s.demleniyor > 0 || s.dem > 0;
@@ -671,6 +708,42 @@ const S3 = {
   },
 
   balon: function () { /* konuşmalar yalnızca seslidir */ },
+
+  /* DEM / SU / oralet basıldığında çağrılır: demlik eğilip çay akıtır, kazandan su akar */
+  dok: function (tur) { this.dokme = { tur: tur, t: 0 }; },
+
+  dokmeCiz: function (dt) {
+    const a = D.s.aktif, dg = this.demlikG, bg = this.dolanBardak;
+    let egim = 0, akis = null;
+    if (this.dokme) {
+      const d = this.dokme; d.t += dt;
+      const p = Math.min(1, d.t / 0.55), git = Math.sin(p * Math.PI);
+      if (d.tur === 'dem') { egim = git; if (p > 0.25 && p < 0.85) akis = [0.72, 1.0, 0.12, 0x7a1608, 0.012]; }
+      else if (d.tur === 'su') { if (p < 0.8) akis = [0.82, 0.62, 0.12, 0xdcefff, 0.016]; }
+      if (p >= 1) this.dokme = null;
+    }
+    /* demlik bardağa doğru kalkar ve eğilir */
+    dg.position.x += (egim * 0.42 - dg.position.x) * Math.min(1, dt * 14);
+    dg.position.y += (egim * 0.22 - dg.position.y) * Math.min(1, dt * 14);
+    dg.rotation.z += (-egim * 0.95 - dg.rotation.z) * Math.min(1, dt * 14);
+    if (akis) {
+      const ust = akis[1], alt = 0.06;
+      this.akis.visible = true; this.akis.material.color.setHex(akis[3]);
+      this.akis.position.set(0.95, (ust + alt) / 2, akis[2]); this.akis.scale.set(akis[4] / 0.012, ust - alt, akis[4] / 0.012);
+    } else this.akis.visible = false;
+    /* bardak: içindeki dem / oralet / su kadar dolar */
+    bg.visible = !!a || !!this.dokme;
+    let hedef = 0, renk = 0x9c2f14;
+    if (a) { if (a.toz) { hedef = 0.22; renk = new T.Color(VERI.urunler[a.toz].renk).getHex(); } else { hedef = a.dem * 0.2; renk = [0xd98a3a, 0x9c2f14, 0x6b0f0a][Math.max(0, a.dem - 1)]; } }
+    else if (this.dokme && this.dokme.tur === 'su') hedef = 1;
+    this.bardakDolu += (hedef - this.bardakDolu) * Math.min(1, dt * 9);
+    const dl = Math.max(0.001, this.bardakDolu);
+    this.bardakSivi.visible = dl > 0.02; this.bardakSivi.scale.y = dl; this.bardakSivi.position.y = 0.02 + 0.085 * dl;
+    if (a) this.bardakSivi.material.color.setHex(renk);
+  },
+
+  /* tepsi ulaştıktan sonra esnaf kapıda çayını içer */
+  esnafIc: function (id, gecikme, sure) { this.esnafIcen[id] = [this.t + gecikme, this.t + gecikme + sure]; },
   /* seslendirilen cümle sırasında ilgili karakterin ağzı oynar */
   konustur: function (sp, sure) {
     const k = sp.tip === 'esnaf' ? this.esnafK[sp.esnaf] : this.musteri[sp.id];
