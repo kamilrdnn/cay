@@ -1,7 +1,7 @@
 {
-  "versionCode": 107,
-  "versionName": "1.0.5",
-  "apkUrl": "https://github.com/kamilrdnn/cay/releases/download/v1.0.5/CayOcagi-1.0.5.apk",
-  "size": 8918047,
-  "notes": "Yeni animasyonlar: demlikten bardağa çay doldurma, çırakta tepsi taşıma, ayaküstü müşteri ve esnafta çay içme"
+  "versionCode": 108,
+  "versionName": "1.0.6",
+  "apkUrl": "https://github.com/kamilrdnn/cay/releases/download/v1.0.6/CayOcagi-1.0.6.apk",
+  "size": 12295578,
+  "notes": "Kayıtlı diyalog sesleri (dokuz konuşmacı), çarşı uğultusu, yeni efektler; gölgeler, daha net dokular, daha yakın kamera"
 }
