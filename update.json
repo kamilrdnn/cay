@@ -1,7 +1,7 @@
 {
-  "versionCode": 105,
-  "versionName": "1.0.3",
-  "apkUrl": "https://github.com/kamilrdnn/cay/releases/download/v1.0.3/CayOcagi-1.0.3.apk",
-  "size": 8036515,
-  "notes": "Hazır 3B karakter modelleri (Quaternius, CC0): yürüme, koşma, oturma, tepsi taşıma animasyonları"
+  "versionCode": 106,
+  "versionName": "1.0.4",
+  "apkUrl": "https://github.com/kamilrdnn/cay/releases/download/v1.0.4/CayOcagi-1.0.4.apk",
+  "size": 8916311,
+  "notes": "Gerçekçi 3B insan modelleri (Microsoft Rocketbox, MIT): yürüme, koşma, oturma, çay içme, el sallama, bekleme hareketleri"
 }
