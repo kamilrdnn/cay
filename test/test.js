@@ -28,6 +28,7 @@ function bardakSay() {
 function yap(k) {
   const s = D.s, u = VERI.urunler[k];
   if (u.tur === 'tost') return;
+  if (u.tur === 'hazir') { if ((s.stok[k] || 0) < 1) SIM.stokAl(k); SIM.hazirKoy(k); return; }
   if (u.tur === 'oralet') { if (SIM.tozKoy(k)) SIM.suBas(); else if (s.aktif) SIM.bardakDok(); return; }
   for (let i = 0; i < u.dem; i++) if (!SIM.demBas()) { if (s.aktif) SIM.bardakDok(); return; }
   if (u.limon) SIM.limonKoy();
@@ -42,6 +43,8 @@ function bot() {
   for (const k in s.stok) if (s.stok[k] < 3 && k !== 'cay' && s.para > 400 && SIM.urunAcik(k in VERI.urunler ? k : 'acik')) SIM.stokAl(k);
   for (let i = 0; i < s.gozler.length; i++) if (s.gozler[i].kalan <= 0) { SIM.tostAl(i); break; }
   const sp = s.siparis.filter(x => x.durum === 'bekle').sort((a, b) => a.kalan - b.kalan)[0];
+  /* kaçan siparişten artan ürünler tezgâhı tıkamasın */
+  if (s.tezgah.length >= s.yuk.tezgah - 1) { const lazim = [].concat(...s.siparis.filter(x => x.durum === 'bekle').map(x => x.kalem)); const fazla = s.tezgah.findIndex(k => lazim.indexOf(k) < 0); if (fazla >= 0) SIM.tezgahAt(fazla); }
   if (!sp) return;
   const eksik = SIM.eksikler(sp);
   if (!eksik.length) { SIM.teslim(sp.id); return; }
@@ -122,6 +125,8 @@ console.log('    seviye ' + D.s.sev + ' · itibar ' + Math.round(D.s.itibar) + '
 bekle(gunler.length >= 20, '20+ gün tamamlandı');
 bekle(Number.isFinite(D.s.para) && D.s.para > 1500, 'kasa büyüdü, sayı bozulmadı');
 bekle(D.s.sev >= 4, 'seviye ilerledi');
+bekle(gunler.some(r => r.gorevOdul > 0), 'görev ödülü kazanıldı');
+bekle(gunler.some(r => r.enSeri >= 5), 'seri oluştu');
 bekle(son.servis > gunler[0].servis, 'iş hacmi arttı');
 D.kaydet(); const kopya = JSON.stringify(D.s);
 bekle(D.yukle() && JSON.stringify(D.s) === kopya, 'kayıt geri yüklenir');

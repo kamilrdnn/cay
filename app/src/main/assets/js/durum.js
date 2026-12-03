@@ -17,14 +17,14 @@ const D = {
     var s = {
       v: 1, para: 3000, gun: 1, dk: VERI.GUN_BAS, hiz: 1, durak: false,
       puan: 0, sev: 1, itibar: 50,
-      stok: { cay: 6, seker: 100, limon: 10, ekmek: 10, kasar: 10, sucuk: 0, salam: 0, kivi: 15, muz: 15, portakal: 0, limonO: 0, kusburnu: 0, elma: 0 },
+      stok: { cay: 6, seker: 100, limon: 10, ekmek: 10, kasar: 10, sucuk: 0, salam: 0, kivi: 15, muz: 15, portakal: 0, limonO: 0, kusburnu: 0, elma: 0, simit: 0, pogaca: 0 },
       cayKalite: 1,
       ocak: 0, dem: 0, demleniyor: 0, demYas: 0, su: 12,
       tost: 0, gozler: [],
       yuk: {},
       temiz: 12, kirli: 0, donus: [],
       aktif: null, tezgah: [], siparis: [], sipNo: 1,
-      benMesgul: 0,
+      benMesgul: 0, seri: 0, gorev: [],
       cirak: [], bulasikci: 0, kalfa: 0, bulasikSayac: 0, kalfaSayac: 0,
       esnaf: {}, subeler: {},
       olay: 'normal', fiyatCarpan: 1, zabitaBakildi: false,
@@ -43,7 +43,7 @@ const D = {
   },
 
   bosGunluk: function () {
-    return { ciro: 0, nakit: 0, veresiye: 0, bahsis: 0, servis: 0, kacan: 0, alim: 0 };
+    return { ciro: 0, nakit: 0, veresiye: 0, bahsis: 0, servis: 0, kacan: 0, alim: 0, enSeri: 0, gorevOdul: 0 };
   },
 
   kaydet: function () {

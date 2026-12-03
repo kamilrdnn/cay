@@ -11,6 +11,8 @@ const OYUN = {
     'Veresiye defteri ve haftalık hesap günü',
     'İki çırak, bulaşıkçı, kalfa; şubeler ve şube personeli',
     'Çaydanlıktan çay kazanına ocak yükseltmeleri, tost makinesi, tabure',
+    'Günlük görevler, 🔥 seri bonusu, 👑 müdavim ve ⚡ aceleci müşteriler',
+    'Simit ve poğaça; sokakta süsler, akşam yanan lambalar ve bir çarşı kedisi',
     'Gerçek ses dosyaları: dokuz ayrı konuşmacı, sağdan-soldan gelen sesler, çarşı uğultusu, yeni efektler',
     'Gölgeler, daha net karakter dokuları, daha yakın kamera',
     'Yeni animasyonlar: demlikten bardağa çay doldurma, çırakta tepsi taşıma, ayaküstü ve esnafta çay içme',
@@ -45,6 +47,7 @@ const OYUN = {
       this.son = performance.now();
       requestAnimationFrame(this.dongu.bind(this));
     }
+    if (!D.s.gorev || !D.s.gorev.length) SIM.gorevUret();
     UI.tazele();
     if (D.s.gunSonu) UI.gunSonuGoster();
     else if (yeni) UI.modal('Hoş geldin usta', '<div class="not">Dedenden kalan ocağı devraldın. Kasada <b>' + UI.para(D.s.para) + '</b>, rafta biraz çay, oralet ve tostluk var.</div>' +

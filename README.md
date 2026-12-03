@@ -12,6 +12,8 @@
 - **Veresiye defteri**: haftalık hesap günü, elden isteme, esnafa veresiyeyi kapatma.
 - **Personel**: iki çırak (eğitilebilir), bulaşıkçı, kalfa.
 - **Şubeler**: altı şube; her birine usta, çırak, bulaşıkçı ve ekipman.
+- **Günlük görevler ve seri**: her gün üç ödüllü görev; vaktinde yetişen siparişler bahşiş çarpanını büyütür. Müdavim (👑) ve aceleci (⚡) müşteriler.
+- **Simit ve poğaça**: günlük alınır, satılmayan bayatlar.
 - **Günün olayı**: maç akşamı, cuma, pazar, yağmur, zabıta, elektrik kesintisi, toptancı zammı/kampanyası.
 - **Ses**: kayıtlı diyalog dosyaları (dokuz ayrı konuşmacı), çarşı uğultusu, efektler.
 

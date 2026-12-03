@@ -17,6 +17,8 @@ const VERI = {
     kasarli:  { ad: 'Kaşarlı tost',  tur: 'tost', fiyat: 65, renk: '#e8b24c', malz: { ekmek: 1, kasar: 1 }, sev: 1 },
     sucuklu:  { ad: 'Sucuklu tost',  tur: 'tost', fiyat: 85, renk: '#c4582f', malz: { ekmek: 1, sucuk: 1 }, sev: 2 },
     karisik:  { ad: 'Karışık tost',  tur: 'tost', fiyat: 100, renk: '#b9722c', malz: { ekmek: 1, kasar: 1, sucuk: 1 }, sev: 3 },
+    simit:    { ad: 'Simit',         tur: 'hazir', fiyat: 20, renk: '#c98a3a', sev: 2 },
+    pogaca:   { ad: 'Poğaça',        tur: 'hazir', fiyat: 28, renk: '#e3b866', sev: 4 },
     ayvalik:  { ad: 'Ayvalık tostu', tur: 'tost', fiyat: 135, renk: '#a8562a', malz: { ekmek: 1, kasar: 1, sucuk: 1, salam: 1 }, sev: 5 }
   },
 
@@ -29,6 +31,8 @@ const VERI = {
     kasar:    { ad: 'Kaşar',          paket: 20, fiyat: 300, ikon: '🧀' },
     sucuk:    { ad: 'Sucuk',          paket: 20, fiyat: 420, ikon: '🌭' },
     salam:    { ad: 'Salam',          paket: 20, fiyat: 260, ikon: '🥓' },
+    simit:    { ad: 'Simit (günlük)', paket: 10, fiyat: 90, ikon: '🥯' },
+    pogaca:   { ad: 'Poğaça (günlük)', paket: 10, fiyat: 130, ikon: '🥐' },
     kivi:     { ad: 'Kivi oralet',    paket: 30, fiyat: 120, ikon: '🥝' },
     muz:      { ad: 'Muz oralet',     paket: 30, fiyat: 120, ikon: '🍌' },
     portakal: { ad: 'Portakal oralet', paket: 30, fiyat: 120, ikon: '🍊' },
@@ -142,6 +146,18 @@ const VERI = {
     cirakDon: ['Geldim usta!', 'Boşları topladım usta.', 'Verdim usta, selamı var.'],
     yanik: ['Usta, tost yanıyor!']
   },
+
+  /* Günlük görevler: her gün üçü seçilir. hedef(sev) → sayı */
+  gorevler: [
+    { tip: 'servis', ad: '{n} ürün servis et',        hedef: function (s) { return 30 + s * 6; } },
+    { tip: 'cay',    ad: '{n} bardak çay sat',        hedef: function (s) { return 20 + s * 4; } },
+    { tip: 'oralet', ad: '{n} oralet sat',            hedef: function (s) { return 5 + s; } },
+    { tip: 'tost',   ad: '{n} tost sat',              hedef: function (s) { return 4 + s; } },
+    { tip: 'seri',   ad: '{n} siparişlik seri yap',   hedef: function (s) { return 8 + Math.min(12, s * 2); } },
+    { tip: 'ciro',   ad: '{n} ₺ ciro yap',            hedef: function (s) { return 800 + s * 250; } },
+    { tip: 'kacirma', ad: 'Gün boyu en fazla {n} müşteri kaçır', hedef: function () { return 2; } },
+    { tip: 'vip',    ad: '{n} müdavimi memnun et',    hedef: function () { return 3; } }
+  ],
 
   /* Seviye için gereken toplam puan */
   seviyePuan: function (sev) { return Math.round(200 * Math.pow(sev, 2.1)); },

@@ -4,8 +4,8 @@
 const UI = {
   onbellek: {}, modalAcik: false, sekme: 'toptanci', sonBildirim: {},
 
-  KISA: { acik: 'Açık', demli: 'Demli', tavsan: 'Tavşan', limonlu: 'Limonlu', kivi: 'Kivi', muz: 'Muz', portakal: 'Portakal', limonO: 'Limon or.', kusburnu: 'Kuşburnu', elma: 'Elma', kasarli: 'Kaşarlı', sucuklu: 'Sucuklu', karisik: 'Karışık', ayvalik: 'Ayvalık', yanik: 'Yanık' },
-  IKON: { cay: '🍵', oralet: '🥤', tost: '🥪' },
+  KISA: { acik: 'Açık', demli: 'Demli', tavsan: 'Tavşan', limonlu: 'Limonlu', kivi: 'Kivi', muz: 'Muz', portakal: 'Portakal', limonO: 'Limon or.', kusburnu: 'Kuşburnu', elma: 'Elma', simit: 'Simit', pogaca: 'Poğaça', kasarli: 'Kaşarlı', sucuklu: 'Sucuklu', karisik: 'Karışık', ayvalik: 'Ayvalık', yanik: 'Yanık' },
+  IKON: { cay: '🍵', oralet: '🥤', tost: '🥪', hazir: '🥯' },
 
   el: function (id) { return document.getElementById(id); },
   para: function (n) { return Math.round(n).toLocaleString('tr-TR') + ' ₺'; },
@@ -32,6 +32,8 @@ const UI = {
       '<span class="altin">💰 ' + this.para(s.para) + '</span>' +
       '<span data-e="menu" data-a="defter">📒 ' + this.para(SIM.toplamBorc()) + '</span>' +
       '<span class="sev">⭐ ' + s.sev + '<b style="width:' + yuzde + '%"></b></span>' +
+      (s.seri >= 3 ? '<span class="seri">🔥 ' + s.seri + ' · ×' + SIM.seriCarpan().toFixed(2).replace('.', ',') + '</span>' : '') +
+      '<span class="gorevc" data-e="menu" data-a="gorev">🎯 ' + (s.gorev || []).filter(function (g) { return g.bitti; }).length + '/' + (s.gorev || []).length + '</span>' +
       (o.id !== 'normal' ? '<span class="olay" data-e="olay">' + o.ad + '</span>' : '') +
       '</div><div class="hgrup">' +
       '<button data-e="menu" data-a="toptanci" class="hb yesil">🛒 Toptancı</button>' +
@@ -63,8 +65,10 @@ const UI = {
         if (sp.tip === 'esnaf') { var e = SIM.esnafBul(sp.esnaf); baslik = e.ad; ikon = e.ikon; etiket = sp.veresiye ? '<em class="ver">veresiye</em>' : '<em class="pes">peşin</em>'; }
         else if (sp.tip === 'tabure') { baslik = 'Tabure ' + (sp.koltuk + 1); ikon = '🪑'; }
         else { baslik = 'Ayaküstü'; ikon = '🚶'; }
+        if (sp.ozel === 'vip') etiket = '<em class="vip">👑 müdavim</em>';
+        else if (sp.ozel === 'acele') etiket = '<em class="acl">⚡ acele</em>' + (sp.tip === 'esnaf' && sp.veresiye ? '' : '');
         var d = document.createElement('div');
-        d.className = 'kart ' + sp.tip;
+        d.className = 'kart ' + sp.tip + (sp.ozel ? ' ' + sp.ozel : '');
         d.setAttribute('data-e', 'teslim'); d.setAttribute('data-a', sp.id);
         d.innerHTML = '<div class="kb"><span class="ki">' + ikon + '</span><b>' + baslik + '</b>' + etiket + '</div><div class="kg"></div><div class="cb"><i></i></div><div class="gonder">Gönder ▶</div>';
         kutu.appendChild(d);
@@ -104,7 +108,7 @@ const UI = {
       h += '<div class="bardak aktif" data-e="dok"><span style="height:' + yuk + '%;background:' + renk + '"></span>' + (a.limon ? '<u>🍋</u>' : '') + '<small>' + (a.toz ? self.KISA[a.toz] + ' + su' : a.dem ? a.dem + ' dem' : 'boş') + '</small></div>';
     }
     s.tezgah.forEach(function (k, i) {
-      if (k === 'yanik' || VERI.urunler[k].tur === 'tost') h += '<div class="tabak" data-e="at" data-a="' + i + '"><span>' + (k === 'yanik' ? '⬛' : '🥪') + '</span><small>' + self.KISA[k] + '</small></div>';
+      if (k === 'yanik' || VERI.urunler[k].tur === 'tost' || VERI.urunler[k].tur === 'hazir') h += '<div class="tabak" data-e="at" data-a="' + i + '"><span>' + (k === 'yanik' ? '⬛' : k === 'simit' ? '🥯' : k === 'pogaca' ? '🥐' : '🥪') + '</span><small>' + self.KISA[k] + '</small></div>';
       else h += '<div class="bardak" data-e="at" data-a="' + i + '"><span style="height:82%;background:' + VERI.urunler[k].renk + '"></span>' + (k === 'limonlu' ? '<u>🍋</u>' : '') + '<small>' + self.KISA[k] + '</small></div>';
     });
     if (!h) h = '<div class="bos">Tezgâh boş · ' + s.yuk.tezgah + ' yer</div>';
@@ -132,6 +136,10 @@ const UI = {
       if (u.tur === 'oralet') h += '<button class="ub' + (s.stok[k] < 1 ? ' yok' : '') + '" data-e="toz" data-a="' + k + '"><i class="kav" style="--r:' + u.renk + '"></i>' + self.KISA[k] + '<small>' + s.stok[k] + '</small></button>';
     }
     h += '<button class="ub' + (s.stok.limon < 1 ? ' yok' : '') + '" data-e="limon"><i style="background:#f4e64e"></i>Dilim 🍋<small>' + s.stok.limon + '</small></button>';
+    ['simit', 'pogaca'].forEach(function (hz) {
+      if (!SIM.urunAcik(hz)) return;
+      h += '<button class="ub hzr' + ((s.stok[hz] || 0) < 1 ? ' yok' : '') + '" data-e="hazir" data-a="' + hz + '"><b>' + (hz === 'simit' ? '🥯' : '🥐') + '</b>' + self.KISA[hz] + '<small>' + (s.stok[hz] || 0) + '</small></button>';
+    });
     for (var t in VERI.urunler) {
       var ut = VERI.urunler[t];
       if (ut.tur !== 'tost' || !SIM.urunAcik(t)) continue;
@@ -171,6 +179,7 @@ const UI = {
     else if (e === 'dok') tamam = SIM.bardakDok();
     else if (e === 'at') tamam = SIM.tezgahAt(parseInt(a, 10));
     else if (e === 'tostKoy') tamam = SIM.tostKoy(a);
+    else if (e === 'hazir') { tamam = SIM.hazirKoy(a); if (tamam) SES.efekt('toz'); }
     else if (e === 'tostAl') tamam = SIM.tostAl(parseInt(a, 10));
     else if (e === 'teslim') tamam = SIM.teslim(parseInt(a, 10));
     else if (e === 'menu') { this.menu(a); return; }
@@ -214,7 +223,7 @@ const UI = {
 
   /* ---------------- menü ---------------- */
 
-  SEKMELER: [['toptanci', '🛒 Toptancı'], ['dukkan', '⬆ Yükselt'], ['personel', '👥 Personel'], ['sube', '🏬 Şubeler'], ['defter', '📒 Defter'], ['ayar', '⚙ Ayarlar']],
+  SEKMELER: [['gorev', '🎯 Görevler'], ['toptanci', '🛒 Toptancı'], ['dukkan', '⬆ Yükselt'], ['personel', '👥 Personel'], ['sube', '🏬 Şubeler'], ['defter', '📒 Defter'], ['ayar', '⚙ Ayarlar']],
 
   menu: function (sekme) {
     if (sekme) this.sekme = sekme;
@@ -239,6 +248,18 @@ const UI = {
   },
   dugme: function (yazi, cagri, pasif) { return '<button class="btn" ' + (pasif ? 'disabled' : 'onclick="' + cagri + '"') + '>' + yazi + '</button>'; },
 
+  s_gorev: function () {
+    var s = D.s, self = this, h = '<div class="not">Her gün üç görev gelir; bitirince ödül hemen kasaya girer. 🔥 Seri: vaktinde yetişen her sipariş bahşişi %5 artırır, müşteri kaçırınca sıfırlanır.</div>';
+    (s.gorev || []).forEach(function (g) {
+      var y = Math.round(100 * g.ilerleme / g.hedef);
+      h += '<div class="gorev' + (g.bitti ? ' bitti' : '') + '"><div class="gb"><b>' + (g.bitti ? '✅ ' : '🎯 ') + g.ad + '</b><span>' + (g.bitti ? 'ödül alındı: ' : 'ödül: ') + self.para(g.odul) + '</span></div>' +
+        (g.tip === 'kacirma' ? '<small>Bugün kaçan: ' + s.gunluk.kacan + ' · gün sonunda bakılır</small>' : '<div class="cubuk"><i style="width:' + y + '%;background:#2f9e4f"></i><b>' + Math.floor(g.ilerleme) + ' / ' + g.hedef + '</b></div>') + '</div>';
+    });
+    h += '<div class="bolum">Bugün</div>' + this.satir('🔥', 'Seri', 'Şu an ' + s.seri + ' · bugünün en iyisi ' + s.gunluk.enSeri + ' · bahşiş çarpanı ×' + SIM.seriCarpan().toFixed(2).replace('.', ','), '');
+    h += this.satir('👑', 'Müdavim', 'Taç işaretli müşteri 2,5 kat bahşiş bırakır.', '') + this.satir('⚡', 'Aceleci', 'Az bekler ama yetiştirirsen üstüne %30 verir.', '');
+    return h;
+  },
+
   s_toptanci: function () {
     var s = D.s, self = this, h = '';
     var o = SIM.olayBilgi();
@@ -249,6 +270,7 @@ const UI = {
     for (var k in VERI.stoklar) {
       var v = VERI.stoklar[k];
       if (VERI.urunler[k] && !SIM.urunAcik(k)) continue;
+      if (k === 'simit' || k === 'pogaca') v = { ad: v.ad, paket: v.paket, ikon: v.ikon };
       if (k === 'sucuk' && s.sev < 2 || k === 'salam' && s.sev < 5) continue;
       var f = SIM.stokFiyat(k);
       h += self.satir(v.ikon, v.ad, 'Elde: <b>' + (s.stok[k] || 0) + '</b> · paket ' + v.paket + ' adet',
@@ -361,12 +383,15 @@ const UI = {
     var kv = function (a, b, sinif) { return '<div class="kv"><span>' + a + '</span><b class="' + (sinif || '') + '">' + b + '</b></div>'; };
     var h = '<div class="iki"><div>';
     h += kv('Ciro', self.para(r.ciro)) + kv('· peşin', self.para(r.nakit)) + kv('· deftere yazılan', self.para(r.veresiye)) + kv('Bahşiş', self.para(r.bahsis), 'arti');
-    h += kv('Servis / kaçan', r.servis + ' / ' + r.kacan);
+    h += kv('Servis / kaçan', r.servis + ' / ' + r.kacan) + kv('En uzun seri', '🔥 ' + (r.enSeri || 0));
+    if (r.gorevOdul) h += kv('Görev ödülleri', '+' + self.para(r.gorevOdul), 'arti');
     h += '</div><div>';
     h += kv('Toptancı alımı', '−' + self.para(r.alim), 'eksi') + kv('Maaşlar', '−' + self.para(r.maas), 'eksi') + kv('Kira', '−' + self.para(r.kira), 'eksi');
     r.subeler.forEach(function (b) { h += kv('Şube: ' + b.ad, (b.net >= 0 ? '+' : '−') + self.para(Math.abs(b.net)), b.net >= 0 ? 'arti' : 'eksi'); });
     h += kv('Günün neti', (r.net >= 0 ? '+' : '−') + self.para(Math.abs(r.net)), r.net >= 0 ? 'arti' : 'eksi');
     h += '</div></div>';
+    if (r.gorev && r.gorev.length) { h += '<div class="bolum">Günün görevleri</div>'; r.gorev.forEach(function (g) { h += kv((g.bitti ? '✅ ' : '❌ ') + g.ad, g.bitti ? '+' + self.para(g.odul) : '—', g.bitti ? 'arti' : ''); }); }
+    if (r.bayat) h += '<div class="not kucuk" style="margin-left:0">Satılmayan ' + r.bayat + ' simit / poğaça bayatladı.</div>';
     if (r.tahsilat.length) {
       h += '<div class="bolum">Hesap günü</div>';
       r.tahsilat.forEach(function (t) { h += kv(t.ad, t.tutar > 0 ? '+' + self.para(t.tutar) + (t.kalan > 0 ? ' (kalan ' + self.para(t.kalan) + ')' : ' · kapattı') : '“Haftaya” dedi', t.tutar > 0 ? 'arti' : 'eksi'); });
@@ -429,6 +454,7 @@ const UI = {
       var ks = SES.sec('kizgin', (UI.sesSira(sp3) % 3) + (sp3.c === 'k' ? 3 : 0), { yon: y3.yon, ses: y3.ses });
       SES.konus([ks], true);
     }
+    else if (ad === 'gorev') { SES.efekt('seviye'); UI.bildir('Görev tamam', v.gorev.ad + ' · +' + UI.para(v.gorev.odul), 'iyi'); }
     else if (ad === 'seviye') {
       SES.efekt('seviye');
       UI.bildir('Seviye ' + v.sev, v.yeni.length ? 'Açıldı: ' + v.yeni.join(', ') : 'Çarşıda adın duyuluyor.', 'iyi');

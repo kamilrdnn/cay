@@ -368,7 +368,7 @@ function cepheDoku(e, sira) {
 
 const S3 = {
   uc: true, W: 0, H: 0, t: 0, r: null, sahne: null, kamera: null,
-  yayalar: [], musteri: {}, esnafK: {}, esnafIcen: {}, cirakK: [], ben: null, cepheler: null, cepheSayi: -1, tabureler: [], tabureSayi: -1,
+  yayalar: [], musteri: {}, esnafK: {}, esnafIcen: {}, fenerler: [], fenerIsik: [], cepheMalz: [], cirakK: [], ben: null, cepheler: null, cepheSayi: -1, tabureler: [], tabureSayi: -1,
   GEN: 25, ZC: -9, TZ: 1.75,
 
   kur: function () {
@@ -387,7 +387,7 @@ const S3 = {
     const g = this.gunes; g.castShadow = true; g.target.position.set(0, 0, -3); s.add(g.target);
     g.shadow.mapSize.set(1024, 1024); g.shadow.bias = -0.0012; g.shadow.normalBias = 0.03;
     const gk = g.shadow.camera; gk.left = -17; gk.right = 17; gk.top = 13; gk.bottom = -9; gk.near = 1; gk.far = 45; gk.updateProjectionMatrix();
-    this.zemin(); this.tezgah();
+    this.zemin(); this.tezgah(); this.susKur(); this.kediKur();
     this.boyutla();
     for (let i = 0; i < 8; i++) this.yayaEkle(true);
     document.getElementById('tuval').style.display = 'none';
@@ -435,7 +435,9 @@ const S3 = {
     /* sokak lambaları ve saksılar */
     [-7.2, 0.6, 8.4].forEach(lx => {
       parca(new T.CylinderGeometry(0.06, 0.09, 3.4, 8), 0x20352c, lx, 1.7, this.ZC + 2.3, s).castShadow = true;
-      parca(new T.BoxGeometry(0.34, 0.42, 0.34), 0xfff2c0, lx, 3.5, this.ZC + 2.3, s);
+      const fener = new T.Mesh(new T.BoxGeometry(0.34, 0.42, 0.34), new T.MeshLambertMaterial({ color: 0xfff2c0, emissive: 0xffc860, emissiveIntensity: 0 }));
+      fener.position.set(lx, 3.5, this.ZC + 2.3); s.add(fener); this.fenerler.push(fener);
+      const isik = new T.PointLight(0xffc070, 0, 9, 1.6); isik.position.set(lx, 3.3, this.ZC + 2.6); s.add(isik); this.fenerIsik.push(isik);
       parca(new T.ConeGeometry(0.3, 0.2, 4), 0x20352c, lx, 3.82, this.ZC + 2.3, s).rotation.y = Math.PI / 4;
     });
     [-10.5, -3.4, 4.6, 11.2].forEach((sx, i) => {
@@ -507,10 +509,12 @@ const S3 = {
   cepheKur: function () {
     const acik = SIM.acikEsnaf(), n = Math.max(6, acik.length), gen = this.GEN / n;
     if (this.cepheler) { this.sahne.remove(this.cepheler); this.cepheler.traverse(m => { if (m.material && m.material.map) { m.material.map.dispose(); m.material.dispose(); } if (m.geometry && m.userData.tek) m.geometry.dispose(); }); }
-    const g = new T.Group(); this.cepheler = g; this.sahne.add(g);
+    const g = new T.Group(); this.cepheler = g; this.sahne.add(g); this.cepheMalz = [];
     for (let i = 0; i < n; i++) {
       const e = acik[i], cx = -this.GEN / 2 + (i + 0.5) * gen, yuk = 7 + (i % 2) * 0.5;
-      const d = new T.Mesh(new T.PlaneGeometry(gen, 7), new T.MeshLambertMaterial({ map: cepheDoku(e, i) }));
+      const cd = cepheDoku(e, i), cm = new T.MeshLambertMaterial({ map: cd, emissive: 0xffd9a0, emissiveMap: cd, emissiveIntensity: 0 });
+      this.cepheMalz.push(cm);
+      const d = new T.Mesh(new T.PlaneGeometry(gen, 7), cm);
       d.userData.tek = true; d.position.set(cx, 3.5, this.ZC); d.receiveShadow = true; g.add(d);
       parca(new T.BoxGeometry(gen, 0.5 + (i % 2) * 0.5, 0.5), i % 2 ? 0xc98a5a : 0xb5764a, cx, yuk + 0.1, this.ZC - 0.2, g);
       if (e) {
@@ -685,6 +689,61 @@ const S3 = {
     this.gunes.color.setHex(aksam > 0.3 ? 0xffb070 : 0xfff1d6);
     this.gunes.position.set(-6 + aksam * 14, 12 - aksam * 7, 8);
     this.yagmur.visible = yagmur;
+    /* akşam: sokak lambaları yanar, vitrinler ışıldar */
+    const yan = Math.max(0, Math.min(1, (saat - 16.5) / 2));
+    this.fenerler.forEach(f => { f.material.emissiveIntensity = yan * 1.6; });
+    this.fenerIsik.forEach(f => { f.intensity = yan * 14; });
+    this.cepheMalz.forEach(m => { m.emissiveIntensity = yan * 0.38; });
+  },
+
+  /* sokağın üstünde bayraklı süs ipleri */
+  susKur: function () {
+    const renkler = [0xc62828, 0xfdf6e9, 0xf2a51b, 0x2f7d57, 0x2a8fb5], geo = new T.ConeGeometry(0.16, 0.3, 3);
+    this.suslar = [];
+    [[-12.5, 12.5, -4.2, 5.6], [-12.5, 12.5, -6.6, 5.9]].forEach((ip, j) => {
+      for (let i = 0; i <= 44; i++) {
+        const o = i / 44, x = ip[0] + (ip[1] - ip[0]) * o, sarkma = Math.sin(o * Math.PI * 4) * 0.28 - 0.28;
+        const b = new T.Mesh(geo, M(renkler[(i + j) % renkler.length]));
+        b.position.set(x, ip[3] + sarkma, ip[2]); b.rotation.x = Math.PI; b.scale.z = 0.15; b.userData.f = i * 0.7 + j;
+        this.sahne.add(b); this.suslar.push(b);
+      }
+    });
+  },
+
+  /* çarşı kedisi: kaldırımda gezer, arada oturur */
+  kediKur: function () {
+    const k = new T.Group(), renk = 0xd98a3a;
+    const govde = parca(new T.CapsuleGeometry(0.09, 0.26, 4, 8), renk, 0, 0.2, 0, k); govde.rotation.x = Math.PI / 2; govde.castShadow = true;
+    const bas = new T.Group(); bas.position.set(0, 0.29, 0.22); k.add(bas);
+    parca(new T.SphereGeometry(0.085, 10, 8), renk, 0, 0, 0, bas);
+    [-1, 1].forEach(y => { parca(new T.ConeGeometry(0.03, 0.06, 4), renk, y * 0.05, 0.085, 0, bas); parca(G.goz, 0x1c1410, y * 0.035, 0.01, 0.075, bas).scale.setScalar(0.6); });
+    parca(G.goz, 0xf6c0b0, 0, -0.02, 0.085, bas).scale.setScalar(0.5);
+    const kuyruk = new T.Group(); kuyruk.position.set(0, 0.24, -0.2); k.add(kuyruk);
+    parca(new T.CapsuleGeometry(0.022, 0.24, 3, 6), renk, 0, 0.13, 0, kuyruk);
+    const bacaklar = [[-0.05, 0.14], [0.05, 0.14], [-0.05, -0.13], [0.05, -0.13]].map(p => { const b = new T.Group(); b.position.set(p[0], 0.15, p[1]); k.add(b); parca(new T.CapsuleGeometry(0.022, 0.1, 3, 6), 0xf3e2c8, 0, -0.07, 0, b); return b; });
+    k.position.set(-9, 0.14, this.ZC + 0.9);
+    this.sahne.add(k);
+    this.kedi = { g: k, bas: bas, kuyruk: kuyruk, bacaklar: bacaklar, yon: 1, dur: 0, sayac: 6 };
+  },
+
+  susCiz: function (dt, hiz) {
+    this.suslar.forEach(b => { b.rotation.z = Math.sin(this.t * 2.2 + b.userData.f) * 0.25; });
+    const k = this.kedi, g = k.g;
+    k.kuyruk.rotation.z = Math.sin(this.t * 2.5) * 0.5;
+    if (k.dur > 0) {
+      k.dur -= dt * hiz;
+      /* oturur: arka bacaklar kıvrılır, başını çevirip etrafa bakar */
+      g.rotation.x += (-0.35 - g.rotation.x) * Math.min(1, dt * 5); k.bas.rotation.y = Math.sin(this.t * 0.9) * 0.9;
+      k.bacaklar.forEach((b, i) => { b.rotation.x += ((i > 1 ? 1.1 : 0) - b.rotation.x) * Math.min(1, dt * 5); });
+      if (k.dur <= 0) { k.sayac = rr(5, 14); if (Math.random() < 0.4) k.yon = -k.yon; }
+    } else {
+      g.rotation.x += (0 - g.rotation.x) * Math.min(1, dt * 5); k.bas.rotation.y *= 0.9;
+      g.position.x += k.yon * 0.55 * dt * hiz; g.rotation.y = k.yon > 0 ? Math.PI / 2 : -Math.PI / 2;
+      k.bacaklar.forEach((b, i) => { b.rotation.x = Math.sin(this.t * 11 * (hiz ? 1 : 0) + (i % 3 ? Math.PI : 0)) * 0.6; });
+      if (Math.abs(g.position.x) > 12) k.yon = g.position.x > 0 ? -1 : 1;
+      k.sayac -= dt * hiz;
+      if (k.sayac <= 0) k.dur = rr(4, 9);
+    }
   },
 
   ciz: function (dt) {
@@ -693,7 +752,7 @@ const S3 = {
     if (this.cepheSayi !== SIM.acikEsnaf().length) this.cepheKur();
     if (this.tabureSayi !== s.yuk.tabure) this.tabureKur();
     this.isik();
-    this.yayalar_(dt, hiz); this.musteriler_(dt, hiz); this.esnaf_(dt, hiz); this.ciraklar_(dt, hiz);
+    this.yayalar_(dt, hiz); this.musteriler_(dt, hiz); this.esnaf_(dt, hiz); this.ciraklar_(dt, hiz); this.susCiz(dt, hiz);
 
     /* cam demlik: çay seviyesi kalan dem kadar; demlenirken açık renkle dolar */
     const o = SIM.ocak(), oran = Math.max(0.001, s.demleniyor > 0 ? 1 - s.demleniyor / o.sure : s.dem / o.kap);
