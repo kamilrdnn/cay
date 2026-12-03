@@ -1,7 +1,7 @@
 {
-  "versionCode": 106,
-  "versionName": "1.0.4",
-  "apkUrl": "https://github.com/kamilrdnn/cay/releases/download/v1.0.4/CayOcagi-1.0.4.apk",
-  "size": 8916311,
-  "notes": "Gerçekçi 3B insan modelleri (Microsoft Rocketbox, MIT): yürüme, koşma, oturma, çay içme, el sallama, bekleme hareketleri"
+  "versionCode": 107,
+  "versionName": "1.0.5",
+  "apkUrl": "https://github.com/kamilrdnn/cay/releases/download/v1.0.5/CayOcagi-1.0.5.apk",
+  "size": 8918047,
+  "notes": "Yeni animasyonlar: demlikten bardağa çay doldurma, çırakta tepsi taşıma, ayaküstü müşteri ve esnafta çay içme"
 }
